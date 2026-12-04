@@ -14,7 +14,7 @@
     "db:link": "supabase link --project-ref bqcvittywmifvpbhztnw",
     "db:types": "supabase gen types typescript --project-id bqcvittywmifvpbhztnw > supabase/types.d.ts",
     "test": "npm run db:test && npm run test:geo",
-    "db:test": "node supabase/tests/branches.test.mjs && node supabase/tests/engagement.test.mjs && node supabase/tests/events.test.mjs && node supabase/tests/account.test.mjs && node supabase/tests/clips.test.mjs && node supabase/tests/community.test.mjs && node supabase/tests/public.test.mjs && node supabase/tests/gaps.test.mjs && node supabase/tests/stripe.test.mjs && node supabase/tests/impact.test.mjs && node supabase/tests/live.test.mjs && node supabase/tests/payment.test.mjs && node supabase/tests/access.test.mjs",
+    "db:test": "node supabase/tests/branches.test.mjs && node supabase/tests/engagement.test.mjs && node supabase/tests/events.test.mjs && node supabase/tests/account.test.mjs && node supabase/tests/clips.test.mjs && node supabase/tests/community.test.mjs && node supabase/tests/public.test.mjs && node supabase/tests/gaps.test.mjs && node supabase/tests/stripe.test.mjs && node supabase/tests/impact.test.mjs && node supabase/tests/live.test.mjs && node supabase/tests/payment.test.mjs && node supabase/tests/access.test.mjs && node supabase/tests/jobs.test.mjs",
     "test:geo": "node scripts/country-shapes.test.mjs",
     "geo:build": "node scripts/build-country-shapes.mjs"
   },

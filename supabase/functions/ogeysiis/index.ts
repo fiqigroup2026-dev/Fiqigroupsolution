@@ -269,6 +269,44 @@ async function compose(row: { event: string; ref_table: string | null; ref_id: s
     return { to, subject: waiting ? `Ansixin: lambarrada lacag-bixinta (${place})` : `Waa la beddelay: lambarrada lacag-bixinta (${place})`, html, text };
   }
 
+  // Saturday morning: the week in one email for head office (queued by the job_weekly_summary cron job).
+  if (row.event === 'toddobaad') {
+    const { data: s } = await admin.rpc('week_summary', { p_days: 7 });
+    if (!s) return null;
+    type Sum = { currency: string; n: number; amount: number };
+    const sums = (xs: Sum[]) => xs.length ? xs.map((g) => `${money(g.amount, g.currency)} (${g.n})`).join(' · ') : '—';
+    const waiting: [string, number][] = [
+      ['Kharash sugaya ansixin', s.expenses_waiting], ['Codsi caawimaad oo furan', s.help_open],
+      ['Beddel lambarrada lacagta', s.pay_changes_waiting], ['Lacag online ah oo xayiran', s.online_stuck],
+    ];
+    const happened = (s.gifts as Sum[]).length + (s.spent as Sum[]).length + s.help_new + s.messages_new + s.volunteers_new + s.emails_failed + s.errors;
+    // A quiet week with nothing waiting is not worth an email.
+    if (!happened && !waiting.some(([, n]) => n > 0)) return null;
+    const to = await staff(['maamule', 'xisaabiye', 'guddi'], null, null);
+    const pending = waiting.filter(([, n]) => n > 0);
+    const { html, text } = layout({
+      tone: pending.length ? 'gold' : 'normal', badge: pending.length ? `${pending.reduce((t, [, n]) => t + n, 0)} sugaya` : 'Toddobaadka', kicker: 'Warbixinta toddobaadka',
+      preheader: `La helay: ${sums(s.gifts)} · La bixiyay: ${sums(s.spent)}`,
+      title: `Toddobaadka ${soDate(s.since)} – ${soDate(s.until)}`,
+      intro: pending.length
+        ? 'Waa kan toddobaadkii hore oo kooban. Waxyaabaha hoose ee “sugaya” waxay u baahan yihiin go’aan qof — fur portalka.'
+        : 'Waa kan toddobaadkii hore oo kooban. Wax go’aan sugaya ma jiro.',
+      rows: [
+        ['Tabarucyada la helay', sums(s.gifts)],
+        ['Kharashyada la ansixiyay', sums(s.spent)],
+        ['Codsiyo caawimaad oo cusub', String(s.help_new)],
+        ['Fariimo cusub', String(s.messages_new)],
+        ['Mutadawaciin cusub', String(s.volunteers_new)],
+        ...pending.map(([k, n]): [string, string] => [k, `${n} sugaya`]),
+        ...(s.emails_failed ? [['Email aan gaarin', String(s.emails_failed)] as [string, string]] : []),
+        ...(s.errors ? [['Khaladaad bogagga / app-ka', `${s.errors} nooc · ${s.error_hits} jeer`] as [string, string]] : []),
+      ],
+      button: { label: pending.length ? 'Eeg waxa sugaya' : 'Fur portalka', href: `${PORTAL}#${pending.length ? 'sugaya' : 'guudmar'}` },
+      why: `${why} Waxaad heshay sababtoo ah waxaad ka mid tahay maamulka xafiiska dhexe. Waa la joojin karaa: Dejinta → Email.`,
+    });
+    return { to, subject: pending.length ? `Toddobaadka: ${pending.reduce((t, [, n]) => t + n, 0)} arrin ayaa sugaya` : 'Toddobaadka Fiqi Group oo kooban', html, text };
+  }
+
   return null;
 }
 

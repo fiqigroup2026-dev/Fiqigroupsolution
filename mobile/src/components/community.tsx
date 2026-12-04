@@ -49,7 +49,7 @@ export function PollCard({ p }: { p: Poll }) {
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11 }}>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="chart" size={19} color="#FFFFFF" width={1.9} />
+          <Icon name="chart" size={19} color={t.onPri} width={1.9} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 15, fontWeight: '600', color: t.ink }}>{tr('Codbixinta bulshada', 'Community poll')}</Text>
@@ -70,7 +70,7 @@ export function PollCard({ p }: { p: Poll }) {
               accessibilityLabel={show ? `${o}, ${pct}%` : o}
               style={({ pressed }) => ({ minHeight: 48, borderRadius: Radius.md, overflow: 'hidden', justifyContent: 'center', borderWidth: chosen ? 2 : 1,
                 borderColor: chosen ? t.ink : t.line2, backgroundColor: t.bg, opacity: pressed ? 0.75 : 1 })}>
-              {show ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: n === top && n ? '#E4E4E7' : t.surface2 }} /> : null}
+              {show ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: n === top && n ? t.surface3 : t.surface2 }} /> : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
                 {chosen ? <Icon name="checkCircle" size={18} color={t.ink} width={2} /> : null}
                 <Text style={{ flex: 1, fontSize: 15.5, fontWeight: chosen ? '600' : '500', color: t.ink }}>{o}</Text>
@@ -120,7 +120,7 @@ export function NoticeCard({ n }: { n: Notice }) {
           <Text numberOfLines={1} style={{ fontSize: 13, color: t.muted }}>{n.country ? `${flag(n.country)} ` : ''}{tr(`Waxaa soo diray ${n.name}`, `Shared by ${n.name}`)} · {ago(n.created_at)}</Text>
         </View>
       </View>
-      <View style={{ gap: 4, paddingVertical: 14, paddingHorizontal: 16, borderRadius: Radius.xl, backgroundColor: loss ? '#F4F4F5' : '#FAFAFA', borderWidth: 1, borderColor: t.line }}>
+      <View style={{ gap: 4, paddingVertical: 14, paddingHorizontal: 16, borderRadius: Radius.xl, backgroundColor: loss ? t.surface3 : t.surface2, borderWidth: 1, borderColor: t.line }}>
         {loss ? <Text style={{ fontSize: 13.5, color: t.muted, fontStyle: 'italic' }}>Innaa lillaahi wa innaa ilayhi raajicuun</Text> : null}
         <Text style={{ fontSize: 17, lineHeight: 23, fontWeight: '600', color: t.ink }}>{n.title}</Text>
         {n.body ? <Text style={{ fontSize: 15, lineHeight: 22, color: t.ink2 }}>{n.body}</Text> : null}
@@ -129,8 +129,8 @@ export function NoticeCard({ n }: { n: Notice }) {
         style={({ pressed }) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14, borderRadius: Radius.pill,
           backgroundColor: on ? t.ink : t.surface2, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
         <Text style={{ fontSize: 15 }}>{k.emoji}</Text>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#FFFFFF' : t.ink }}>{k.answer}</Text>
-        {count ? <Text style={{ fontSize: 14, color: on ? '#FFFFFF' : t.muted, fontVariant: ['tabular-nums'] }}>· {count}</Text> : null}
+        <Text style={{ fontSize: 14, fontWeight: '600', color: on ? t.onPri : t.ink }}>{k.answer}</Text>
+        {count ? <Text style={{ fontSize: 14, color: on ? t.onPri : t.muted, fontVariant: ['tabular-nums'] }}>· {count}</Text> : null}
       </Pressable>
     </View>
   );

@@ -156,7 +156,9 @@ From the Supabase security advisor and a review of the live site:
 - **Rate limiting is per IP hash.** A determined attacker with many IPs can still reach the per-phone cap (3 prompts per 10 minutes). The admin switch is the emergency stop.
 - **The partial-refund path flags rather than adjusts.** A partial WaafiPay refund marks the attempt for a person; the treasurer records it as an expense with its receipt.
 - **The `HPP_GETTRANINFO` look-up is unconfirmed for API purchases.** WaafiPay documents it for its hosted page. If it does not find API purchases, "Hubi" reports that, and the webhook remains the source of truth.
-- **No email.** There is no SMTP, so invites and resets are links the admin sends personally.
+- **Free database plan.** On Supabase's free plan there are no automatic backups, and the leaked-password check and session limits can't be turned on. Until the project is on Pro, the portal's full backup (Dejinta → Ururka) is the only copy: take one weekly.
+
+**Error reports.** The site, portal and app report script errors to our own table (`client_errors`), not to an outside service. Anyone can add a report, as with the public forms, so the function strips emails, phone numbers, tokens and query strings, caps the size of each report and of the day's new rows, and keeps rows for 60 days. Only head office administrators can read them.
 
 ## Checklist before going live with online payments
 

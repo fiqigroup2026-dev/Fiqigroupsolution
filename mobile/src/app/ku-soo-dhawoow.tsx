@@ -261,7 +261,7 @@ function PageTrust({ width, height, top, active }: PageProps) {
             <View key={ic} style={{ flexDirection: 'row', gap: 14 }}>
               <View style={{ alignItems: 'center' }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
-                  <Icon name={ic} size={19} color={on ? '#FFFFFF' : t.muted} width={1.9} />
+                  <Icon name={ic} size={19} color={on ? t.onPri : t.muted} width={1.9} />
                 </View>
                 {n < steps.length - 1 ? <View style={{ width: 2, flex: 1, minHeight: 22, backgroundColor: stage > n + 1 ? t.ink : t.surface3 }} /> : null}
               </View>
@@ -303,8 +303,8 @@ function PageYou({ width, height, top, active, wants, toggle }: PageProps & { wa
               <Pressable onPress={() => toggle(k)} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={label}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 16, borderRadius: 23,
                   backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.75 : 1 })}>
-                <Icon name={on ? 'check' : ic} size={18} color={on ? '#FFFFFF' : t.ink} width={on ? 2.4 : 1.8} />
-                <Text style={{ fontSize: 15.5, fontWeight: '500', color: on ? '#FFFFFF' : t.ink }}>{label}</Text>
+                <Icon name={on ? 'check' : ic} size={18} color={on ? t.onPri : t.ink} width={on ? 2.4 : 1.8} />
+                <Text style={{ fontSize: 15.5, fontWeight: '500', color: on ? t.onPri : t.ink }}>{label}</Text>
               </Pressable>
             </Reveal>
           );

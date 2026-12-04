@@ -131,10 +131,10 @@ export default function CampaignScreen() {
 
             {match && !closed ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, backgroundColor: t.ink }}>
-                <Text style={{ fontSize: 24, color: '#FFFFFF', fontWeight: '700' }}>×2</Text>
+                <Text style={{ fontSize: 24, color: t.onPri, fontWeight: '700' }}>×2</Text>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>{tr('Deeq kasta waa la labanlaabayaa', 'Every gift is doubled')}</Text>
-                  <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 13.5, lineHeight: 19 }}>{tr(`${match.sponsor} ayaa ku daraya inta la mid ah — ${moneyShort(match.remaining, match.currency)} ayaa haray.`, `${match.sponsor} matches each gift — ${moneyShort(match.remaining, match.currency)} left.`)}</Text>
+                  <Text style={{ color: t.onPri, fontSize: 16, fontWeight: '700' }}>{tr('Deeq kasta waa la labanlaabayaa', 'Every gift is doubled')}</Text>
+                  <Text style={{ color: t.onPri2, fontSize: 13.5, lineHeight: 19 }}>{tr(`${match.sponsor} ayaa ku daraya inta la mid ah — ${moneyShort(match.remaining, match.currency)} ayaa haray.`, `${match.sponsor} matches each gift — ${moneyShort(match.remaining, match.currency)} left.`)}</Text>
                 </View>
               </View>
             ) : null}
@@ -292,10 +292,11 @@ function Meta({ icon, text }: { icon: IconName; text: string }) {
 
 /** A plain figure over its label (no tile). */
 function Fact({ n, l }: { n: string; l: string; bg?: string; fg?: string }) {
+  const t = useTheme();
   return (
     <View style={{ flex: 1, gap: 1 }}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '700', fontSize: 19, color: '#0A0A0B', fontVariant: ['tabular-nums'] }}>{n}</Text>
-      <Text style={{ fontSize: 13, color: '#63636B' }}>{l}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '700', fontSize: 19, color: t.ink, fontVariant: ['tabular-nums'] }}>{n}</Text>
+      <Text style={{ fontSize: 13, color: t.muted }}>{l}</Text>
     </View>
   );
 }

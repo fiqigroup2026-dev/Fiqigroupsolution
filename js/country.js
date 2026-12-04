@@ -5,12 +5,14 @@
  * send to), the contact person / WhatsApp, and which campaigns and news come
  * first. Head office's details (org_settings) fill any gap a country leaves.
  *
- * How the country is found: the browser's location (GPS / Wi-Fi), asked for
- * only after the visitor taps "Isticmaal goobtayda" — or straight away if
- * they already allowed it on an earlier visit. The position is matched to a
- * country right here (js/geo.js) and never leaves the device; only the
- * two-letter result is kept, in localStorage. The visitor can always pick
- * the country by hand instead.
+ * How the country is found, in order:
+ *  1. the browser's location (GPS / Wi-Fi), if the visitor already allowed it;
+ *  2. the device's time zone (Africa/Nairobi → Kenya), which needs no permission —
+ *     shown as one slim line with "Beddel" (change), so a wrong guess is one tap away;
+ *  3. otherwise a short question: use my location, or choose.
+ * A position is matched to a country right here (js/geo.js) and never leaves the
+ * device; only the two-letter result is kept, in localStorage. The visitor can
+ * always pick the country by hand instead.
  */
 import { supabase } from './supabase-client.js';
 import { countryAt } from './geo.js';
@@ -184,6 +186,38 @@ export async function openPicker() {
 
 /* ---------------------------------------------------- first-visit prompt */
 
+/** The device's time zone → one of our countries. Needs no permission and sends nothing
+ *  anywhere: Intl reads the phone's own setting. North America is split by zone. */
+const ZONES = {
+  'Africa/Mogadishu': 'SO', 'Africa/Djibouti': 'DJ', 'Africa/Addis_Ababa': 'ET', 'Africa/Nairobi': 'KE', 'Africa/Kampala': 'UG',
+  'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA', 'Asia/Qatar': 'QA', 'Europe/Istanbul': 'TR', 'Europe/London': 'GB',
+  'Europe/Stockholm': 'SE', 'Europe/Oslo': 'NO', 'Europe/Copenhagen': 'DK', 'Europe/Helsinki': 'FI',
+  'Europe/Amsterdam': 'NL', 'Europe/Berlin': 'DE',
+};
+const CANADA = /^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|Regina|St_Johns|Moncton|Montreal|Calgary|Whitehorse|Yellowknife|Iqaluit|Glace_Bay|Goose_Bay|Swift_Current|Dawson_Creek|Fort_Nelson|Rankin_Inlet|Resolute|Cambridge_Bay|Inuvik|Atikokan|Blanc-Sablon|Creston|Dawson|Rainy_River|Thunder_Bay|Nipigon)$/;
+const US = /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Sitka|Nome|Adak|Metlakatla|Yakutat|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)|Pacific\/Honolulu)$/;
+export function zoneCountry() {
+  let tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return null; }
+  if (ZONES[tz]) return ZONES[tz];
+  if (CANADA.test(tz)) return 'CA';
+  if (US.test(tz)) return 'US';
+  if (/^Australia\//.test(tz)) return 'AU';
+  return null;
+}
+
+/** A guessed country is shown in one line, with "change" — not a question that covers the page. */
+function guessed(code) {
+  if (document.querySelector('.cn-ask')) return;
+  const close = () => { try { sessionStorage.setItem(ASKED, '1'); } catch { /* ignore */ } box.remove(); };
+  const box = el('aside', { className: 'cn-ask cn-ask-slim', 'aria-label': 'Dalkaaga' },
+    pin(),
+    el('span', { className: 'cn-ask-t' }, 'Waxaan kuu tusaynaa macluumaadka ', el('b', { textContent: nameOf(code) })),
+    el('button', { type: 'button', className: 'cn-ask-change', textContent: 'Beddel', onclick: () => { close(); openPicker(); } }),
+    el('button', { type: 'button', className: 'cn-x', 'aria-label': 'Xir', textContent: '×', onclick: close }));
+  document.body.append(box);
+}
+
 function banner() {
   if (document.querySelector('.cn-ask')) return;
   try { if (sessionStorage.getItem(ASKED)) return; } catch { /* ignore */ }
@@ -235,5 +269,8 @@ export async function start() {
   if (state === 'granted') {
     try { setCountry(await locate(), 'gps'); return; } catch { /* fall through to asking */ }
   }
+  // Most visitors can be placed from their phone's time zone, with no permission prompt.
+  const tz = zoneCountry();
+  if (tz && (await countries()).some((c) => c.code === tz)) { setCountry(tz, 'tz'); guessed(tz); return; }
   banner();
 }

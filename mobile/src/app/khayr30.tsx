@@ -77,8 +77,8 @@ function Start({ onStart, finished }: { onStart: (c: Challenge) => void; finishe
           {AMOUNTS.map((a) => (
             <Pressable key={a} onPress={() => { tap(); setAmount(a); }} accessibilityRole="radio" aria-checked={amount === a}
               style={{ flex: 1, height: 64, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: amount === a ? t.ink : t.surface2 }}>
-              <Text style={{ fontSize: 18, fontWeight: '700', color: amount === a ? '#FFFFFF' : t.ink }}>${a}</Text>
-              <Text style={{ fontSize: 11.5, color: amount === a ? 'rgba(255,255,255,0.7)' : t.muted }}>${a * 30} / 30</Text>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: amount === a ? t.onPri : t.ink }}>${a}</Text>
+              <Text style={{ fontSize: 11.5, color: amount === a ? t.onPri2 : t.muted }}>${a * 30} / 30</Text>
             </Pressable>
           ))}
         </View>
@@ -90,7 +90,7 @@ function Start({ onStart, finished }: { onStart: (c: Challenge) => void; finishe
           {TIMES().map(([hh, mm, label], i) => (
             <Pressable key={label} onPress={() => { tap(); setTime(i); }} accessibilityRole="radio" aria-checked={time === i}
               style={{ paddingHorizontal: 14, height: 40, borderRadius: Radius.pill, justifyContent: 'center', backgroundColor: time === i ? t.ink : t.surface2 }}>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: time === i ? '#FFFFFF' : t.ink }}>{label} · {String(hh).padStart(2, '0')}:{String(mm).padStart(2, '0')}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: time === i ? t.onPri : t.ink }}>{label} · {String(hh).padStart(2, '0')}:{String(mm).padStart(2, '0')}</Text>
             </Pressable>
           ))}
         </View>
@@ -100,7 +100,7 @@ function Start({ onStart, finished }: { onStart: (c: Challenge) => void; finishe
         {[[false, tr('Maanta bilow', 'Start today')], [true, tr('Berri bilow', 'Start tomorrow')]].map(([v, label]) => (
           <Pressable key={String(v)} onPress={() => { tap(); setTomorrow(v as boolean); }} accessibilityRole="radio" aria-checked={tomorrow === v}
             style={{ flex: 1, height: 44, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: tomorrow === v ? t.ink : t.surface2 }}>
-            <Text style={{ fontSize: 14.5, fontWeight: '600', color: tomorrow === v ? '#FFFFFF' : t.ink }}>{label as string}</Text>
+            <Text style={{ fontSize: 14.5, fontWeight: '600', color: tomorrow === v ? t.onPri : t.ink }}>{label as string}</Text>
           </Pressable>
         ))}
       </View>
@@ -172,7 +172,7 @@ function Running({ c, onChange }: { c: Challenge; onChange: (c: Challenge | null
                 accessibilityLabel={tr(`Maalinta ${i + 1}`, `Day ${i + 1}`)}
                 style={{ width: '15%', aspectRatio: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: on ? t.ink : future ? t.surface2 : t.bg, borderWidth: isToday ? 2 : on || future ? 0 : 1, borderColor: isToday ? t.ink : t.line2 }}>
-                {on ? <Icon name="check" size={16} color="#FFFFFF" width={2.6} /> : <Text style={{ fontSize: 14, fontWeight: '600', color: future ? t.muted : t.ink }}>{i + 1}</Text>}
+                {on ? <Icon name="check" size={16} color={t.onPri} width={2.6} /> : <Text style={{ fontSize: 14, fontWeight: '600', color: future ? t.muted : t.ink }}>{i + 1}</Text>}
               </Pressable>
             );
           })}

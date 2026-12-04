@@ -15,6 +15,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
 import { useLoad } from '@/lib/api';
+import { useAppearance } from '@/lib/appearance';
 import { SITE } from '@/lib/config';
 import { flag, nameOf, useCountry } from '@/lib/country';
 import { money, moneyShort } from '@/lib/format';
@@ -28,6 +29,7 @@ import { Avatar, Button, hair, Screen, Skeleton, tap, Txt, useTheme } from '@/ui
 
 export default function Me() {
   const t = useTheme();
+  const { appearance } = useAppearance();
   const { session, profile, signOut } = useSession();
   const [local, setLocal] = useState({ saved: saved.list().length, receipts: receipts.list().length, plan: givingPlan() });
   useFocusEffect(useCallback(() => { setLocal({ saved: saved.list().length, receipts: receipts.list().length, plan: givingPlan() }); }, []));
@@ -77,7 +79,8 @@ export default function Me() {
 
       <Group title={tr('Dejinta', 'Settings')}>
         <Row first icon="pin" title={tr('Dalka', 'Country')} value={settled ? `${flag(code)} ${nameOf(code, countries)}` : tr('Dooro', 'Choose')} to="/dalka" />
-        <Row icon="globe" title={tr('Luqadda', 'Language')} value={currentLang() === 'en' ? 'English' : 'Soomaali'} to="/luqadda" />
+        <Row icon="globe" title={tr('Luqadda iyo muuqaalka', 'Language and appearance')}
+          value={`${currentLang() === 'en' ? 'English' : 'Soomaali'}${appearance === 'system' ? '' : appearance === 'dark' ? tr(' · Mugdi', ' · Dark') : tr(' · Iftiin', ' · Light')}`} to="/luqadda" />
         <Row icon="bell" title={tr('Ogeysiisyada', 'Notifications')} to="/ogeysiisyada" />
       </Group>
 
@@ -134,7 +137,7 @@ function Membership({ pid }: { pid: string }) {
             {data!.months.map((x) => (
               <View key={x.month} style={{ flex: 1, alignItems: 'center', gap: 4 }}
                 accessibilityLabel={`${MONTHS_SO[Number(x.month.slice(5, 7)) - 1]}: ${x.before ? 'ka hor xubinnimada' : x.paid ? 'la bixiyay' : 'lama bixin'}`}>
-                <View style={{ width: '100%', height: 8, borderRadius: 4, backgroundColor: x.before ? 'transparent' : x.paid ? t.ink : '#F2B8BC' }} />
+                <View style={{ width: '100%', height: 8, borderRadius: 4, backgroundColor: x.before ? 'transparent' : x.paid ? t.ink : t.unpaid }} />
                 <Text style={{ color: t.muted, fontSize: 10 }}>{MONTHS_SO[Number(x.month.slice(5, 7)) - 1].slice(0, 3)}</Text>
               </View>
             ))}

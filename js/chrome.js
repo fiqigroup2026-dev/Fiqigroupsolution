@@ -141,6 +141,7 @@ function header() {
         <a class="sh-btn sh-ghost" href="soo-gal.html">Soo gal</a>
         <a class="sh-btn sh-cta" href="taageer.html">Deeq bixi</a>
       </div>
+      <a class="sh-btn sh-cta sh-give-m" href="taageer.html">Deeq bixi</a>
       <button class="sh-burger" id="shBurger" type="button" aria-expanded="false" aria-controls="shDrawer">
         <span></span>
         <b id="shBurgerLabel">Liiska</b>

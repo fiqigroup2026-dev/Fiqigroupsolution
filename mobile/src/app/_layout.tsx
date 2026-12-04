@@ -1,18 +1,20 @@
-import { DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { Colors } from '@/constants/theme';
+import { AppearanceKey, AppearanceProvider } from '@/lib/appearance';
 import { callsAvailable, setupCalls, watchIncoming } from '@/lib/calls';
 import { CountryProvider, useCountry } from '@/lib/country';
 import { LangKey, LangProvider, tr } from '@/lib/i18n';
 import { getPref } from '@/lib/prefs';
+import { installErrorReporting, setScreen } from '@/lib/report-errors';
 import { NotificationRouter, PushAccountSync, setupNotifications } from '@/lib/push';
 import { can, SessionProvider, useSession } from '@/lib/session';
 import { StaffLock } from '@/lib/staff-lock';
+import { useTheme } from '@/ui/kit';
 import { ToastProvider } from '@/ui/toast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -68,12 +70,21 @@ function IncomingCalls() {
   return null;
 }
 
+installErrorReporting();
+
 export default function RootLayout() {
-  const t = Colors.light;
+  return <AppearanceProvider><Root /></AppearanceProvider>;
+}
+
+function Root() {
+  const t = useTheme();
   // The phone's own font: nothing to load before showing the app.
   useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  // Which screen an error happened on (the route pattern, never its values).
+  const segments = useSegments();
+  useEffect(() => { setScreen(segments.join('/')); }, [segments]);
 
-  const nav = DefaultTheme;
+  const nav = t.dark ? DarkTheme : DefaultTheme;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={{ ...nav, colors: { ...nav.colors, background: t.bg, card: t.bg, text: t.ink, border: t.line2, primary: t.pri } }}>
@@ -81,13 +92,15 @@ export default function RootLayout() {
           <LangProvider>
           <CountryProvider>
           <ToastProvider>
-            <StatusBar style="dark" />
+            <StatusBar style={t.dark ? 'light' : 'dark'} />
             <LaunchRouter />
             <IncomingCalls />
             <Notifications />
             <LangKey>
+            <AppearanceKey>
             <AppStack />
             <StaffLock />
+            </AppearanceKey>
             </LangKey>
           </ToastProvider>
           </CountryProvider>
@@ -100,7 +113,7 @@ export default function RootLayout() {
 
 /** The screens. Its own component, so the titles are worked out again when the language changes (LangKey remounts it). */
 function AppStack() {
-  const t = Colors.light;
+  const t = useTheme();
   return (
     <Stack screenOptions={{
       headerTintColor: t.ink, headerTitleStyle: { fontWeight: '600', color: t.ink }, headerShadowVisible: false,
@@ -123,7 +136,7 @@ function AppStack() {
       <Stack.Screen name="munaasabado" options={{ title: tr('Munaasabadaha', 'Events') }} />
       <Stack.Screen name="munaasabad/[id]" options={{ title: '' }} />
       <Stack.Screen name="wadaag/[slug]" options={{ title: '', presentation: 'modal' }} />
-      <Stack.Screen name="luqadda" options={{ title: 'Luqadda · Language', presentation: 'modal' }} />
+      <Stack.Screen name="luqadda" options={{ title: tr('Luqadda iyo muuqaalka', 'Language and appearance'), presentation: 'modal' }} />
       <Stack.Screen name="akoonkayga" options={{ title: '' }} />
       <Stack.Screen name="qorshe" options={{ title: '' }} />
       <Stack.Screen name="raadi" options={{ title: '', animation: 'fade' }} />

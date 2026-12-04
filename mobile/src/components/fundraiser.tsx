@@ -37,7 +37,7 @@ export function FundraiserCard({ f, campaign, wide }: { f: Fundraiser; campaign?
       </View>
       <Text numberOfLines={2} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '600', color: t.ink, minHeight: wide ? 42 : undefined }}>{f.title}</Text>
       {goal ? (
-        <View style={{ height: 5, borderRadius: 3, backgroundColor: '#DCDCE0', overflow: 'hidden' }}>
+        <View style={{ height: 5, borderRadius: 3, backgroundColor: t.line2, overflow: 'hidden' }}>
           <View style={{ width: `${Math.max(3, pct)}%`, height: '100%', backgroundColor: t.ink }} />
         </View>
       ) : null}
@@ -56,7 +56,7 @@ export function StartFundraiser({ slug, title }: { slug?: string; title?: string
     <Pressable onPress={() => { tap(); router.push({ pathname: '/ururi', params: slug ? { slug } : {} }); }} accessibilityRole="button"
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: t.line2, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="people" size={21} color="#FFFFFF" width={1.9} />
+        <Icon name="people" size={21} color={t.onPri} width={1.9} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontSize: 15.5, fontWeight: '600', color: t.ink }}>{tr('U ururi saaxiibbadaa', 'Raise with your friends')}</Text>

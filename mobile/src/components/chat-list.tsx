@@ -65,10 +65,10 @@ export function ChatList({ staff, onCount, actions }: { staff: boolean; onCount?
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: actions ? 6 : 16, gap: 2 }}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: '#F0F2F5' }}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: WA.chip }}>
           <Icon name="search" size={19} color={WA.meta} width={1.9} />
           <TextInput value={q} onChangeText={setQ} placeholder="Raadi" placeholderTextColor={WA.meta} accessibilityLabel="Raadi wada-hadal"
-            style={{ flex: 1, fontSize: 16.5, color: '#111B21' }} />
+            style={{ flex: 1, fontSize: 16.5, color: WA.text }} />
         </View>
         {actions}
       </View>
@@ -77,8 +77,8 @@ export function ChatList({ staff, onCount, actions }: { staff: boolean; onCount?
           const on = f === k;
           return (
             <Pressable key={k} onPress={() => { tap(); setF(k); }} accessibilityRole="tab" aria-selected={on}
-              style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? WA.chipOn : '#F0F2F5', opacity: pressed ? 0.75 : 1 })}>
-              <Text style={{ fontSize: 14.5, fontWeight: '500', color: on ? WA.accentText : '#54656F' }}>{l}</Text>
+              style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? WA.chipOn : WA.chip, opacity: pressed ? 0.75 : 1 })}>
+              <Text style={{ fontSize: 14.5, fontWeight: '500', color: on ? WA.accentText : WA.icon }}>{l}</Text>
             </Pressable>
           );
         })}
@@ -88,7 +88,7 @@ export function ChatList({ staff, onCount, actions }: { staff: boolean; onCount?
         <>
           {!staff && !s && f === 'all' ? (
             <Row title="Kooxda Fiqi Group" sub={help?.last_preview || 'Caawimaad, su’aalo, lacag — si gaar ah'} time={help ? when(help.last_message_at) : ''} unread={help?.unread || 0}
-              pinned avatar={<View style={{ width: 50, height: 50, borderRadius: 25, borderWidth: hair, borderColor: t.line2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+              pinned avatar={<View style={{ width: 50, height: 50, borderRadius: 25, borderWidth: hair, borderColor: t.line2, backgroundColor: WA.surface, alignItems: 'center', justifyContent: 'center' }}>
                 <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 34, height: 34 }} contentFit="contain" /></View>}
               onPress={openHelp} />
           ) : null}
@@ -97,8 +97,8 @@ export function ChatList({ staff, onCount, actions }: { staff: boolean; onCount?
               sub={x.last_preview || (x.kind === 'bulsho' ? `${x.members} xubin` : '')}
               time={when(x.last_message_at)} unread={x.unread} muted={x.kind === 'bulsho' && !x.joined}
               avatar={x.kind === 'bulsho' ? (
-                <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: '#DFE5E7', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="people" size={25} color="#FFFFFF" width={2.2} />
+                <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: WA.avatar, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="people" size={25} color={WA.avatarIcon} width={2.2} />
                 </View>
               ) : <Avatar name={chatTitle(x, staff)} size={50} />}
               onPress={() => router.push({ pathname: '/chat/[id]', params: { id: x.id } })} />
@@ -114,11 +114,11 @@ function Row({ title, sub, time, unread, avatar, onPress, pinned, muted }: {
 }) {
   return (
     <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={unread ? `${title}, ${unread} cusub` : title}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: pressed ? '#F5F6F6' : 'transparent' })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: pressed ? WA.pressed : 'transparent' })}>
       {avatar}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: '600', color: muted ? WA.meta : '#111B21' }}>{title}</Text>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: '600', color: muted ? WA.meta : WA.text }}>{title}</Text>
           <Text style={{ fontSize: 12.5, color: unread ? WA.accent : WA.meta, fontWeight: unread ? '600' : '400' }}>{time}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

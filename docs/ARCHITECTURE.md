@@ -364,6 +364,28 @@ workspace is behind the phone's own lock (`mobile/src/lib/staff-lock.tsx`).
 Third-party scripts are served from this site (`js/vendor`), and the CSP
 allows no others. Tests: `payment.test.mjs`.
 
+## 4f. Jobs that run on their own, and the error log
+
+`pg_cron` runs three jobs (migration `20261219090000`; times are UTC):
+
+| Job | When | What |
+|---|---|---|
+| `fiqi-retry-outbox` → `job_retry_outbox()` | every 10 minutes | If an email (fewer than 5 tries, under 3 days old) or a push (under a day old) is still waiting, ask `ogeysiis` to flush. Nothing waiting: no call. |
+| `fiqi-weekly-summary` → `job_weekly_summary()` | Saturday 05:00 (08:00 in Mogadishu) | Queue the `toddobaad` email once per ISO week. `ogeysiis` reads `week_summary()` and sends it to head office's `maamule`, `xisaabiye` and `guddi`. A week with nothing in it and nothing waiting sends nothing. Switch: Dejinta → Email. |
+| `fiqi-prune` → `job_prune()` | daily 00:30 | Delete error-log rows older than 60 days. |
+
+The jobs are plain functions, so the tests call them directly, and an administrator can
+run one by hand in the SQL editor (`select public.job_retry_outbox();`). To see the
+schedule and recent runs: `select * from cron.job;` and `select * from cron.job_run_details order by start_time desc limit 20;`.
+
+**Error log.** The site and portal (`js/supabase-client.js`) and the app
+(`mobile/src/lib/report-errors.ts`) send script errors to `log_client_error()`, which
+keeps one row per distinct error per day in `client_errors`, with a count. The function
+strips emails, phone numbers, sign-in tokens and query strings; the page or screen is
+kept, not who was using it. At most 300 distinct rows a day are added; after that only
+known errors are counted. Head office administrators read it in Dejinta → Nidaamka. No
+outside service is involved. Tests: `jobs.test.mjs`.
+
 ## 5. Files
 
 | Path | Role |

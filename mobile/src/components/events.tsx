@@ -48,7 +48,7 @@ export function EventCard({ e, first }: { e: Event; first?: boolean }) {
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
-        {mine ? <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.pill, backgroundColor: t.ink }}><Text style={{ color: '#fff', fontSize: 11.5, fontWeight: '700' }}>{tr('Waan imanayaa', 'Going')}</Text></View> : null}
+        {mine ? <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.pill, backgroundColor: t.ink }}><Text style={{ color: t.onPri, fontSize: 11.5, fontWeight: '700' }}>{tr('Waan imanayaa', 'Going')}</Text></View> : null}
         {e.going ? <Text style={{ fontSize: 12.5, color: t.muted, fontVariant: ['tabular-nums'] }}><Icon name="people" size={12} color={t.muted} /> {e.going}</Text> : null}
       </View>
     </Pressable>

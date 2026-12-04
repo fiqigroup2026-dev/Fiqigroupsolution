@@ -98,7 +98,7 @@ export default function Campaigns() {
               <Pressable key={cat} onPress={() => { tap(); router.setParams({ qayb: on ? '' : cat }); }} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={tr(so, en)}
                 style={({ pressed }) => ({ alignItems: 'center', gap: 6, width: 64, opacity: pressed ? 0.6 : 1 })}>
                 <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
-                  <Icon name={icon} size={22} color={on ? '#FFFFFF' : t.ink} width={1.8} />
+                  <Icon name={icon} size={22} color={on ? t.onPri : t.ink} width={1.8} />
                 </View>
                 <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: on ? '700' : '500', color: t.ink }}>{tr(so, en)}</Text>
               </Pressable>
@@ -127,14 +127,14 @@ export default function Campaigns() {
           {match && matched && open(matched) ? (
             <Pressable onPress={() => { tap('medium'); router.push({ pathname: '/olole/[slug]', params: { slug: matched.slug } }); }} accessibilityRole="button"
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xl, backgroundColor: t.ink, opacity: pressed ? 0.85 : 1 })}>
-              <Text style={{ fontSize: 24, fontWeight: '700', color: '#FFFFFF' }}>×2</Text>
+              <Text style={{ fontSize: 24, fontWeight: '700', color: t.onPri }}>×2</Text>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>{tr('Deeqdaada waa la labanlaabayaa', 'Your gift is doubled')}</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13.5, lineHeight: 19 }}>
+                <Text style={{ color: t.onPri, fontSize: 16, fontWeight: '700' }}>{tr('Deeqdaada waa la labanlaabayaa', 'Your gift is doubled')}</Text>
+                <Text style={{ color: t.onPri2, fontSize: 13.5, lineHeight: 19 }}>
                   {tr(`${match.sponsor} ayaa ku daraya inta la mid ah — ${moneyShort(match.remaining, match.currency)} ayaa weli haray · ${matched.title}`, `${match.sponsor} matches every gift — ${moneyShort(match.remaining, match.currency)} left · ${matched.title}`)}
                 </Text>
               </View>
-              <Icon name="chevron" size={16} color="#FFFFFF" width={2} />
+              <Icon name="chevron" size={16} color={t.onPri} width={2} />
             </Pressable>
           ) : null}
 
@@ -196,10 +196,11 @@ function Featured({ c }: { c: Campaign }) {
 }
 
 function Row({ title, sub, items }: { title: string; sub: string; items: Campaign[] }) {
+  const t = useTheme();
   return (
     <View style={{ gap: 14 }}>
       <SectionHead title={title} />
-      <Text style={{ marginTop: -10, fontSize: 14, color: '#63636B' }}>{sub}</Text>
+      <Text style={{ marginTop: -10, fontSize: 14, color: t.muted }}>{sub}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={292} decelerationRate="fast" contentContainerStyle={{ gap: 12, paddingRight: Space.xl }} style={{ marginRight: -Space.xl }}>
         {items.slice(0, 10).map((c) => <CampaignCard key={c.campaign_id} c={c} wide />)}
       </ScrollView>

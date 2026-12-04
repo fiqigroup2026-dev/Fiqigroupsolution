@@ -171,7 +171,7 @@ function Badges({ gifts, projects, zakat }: { gifts: number; projects: number; z
         {list.map(([icon, title, sub, on]) => (
           <View key={title} style={{ width: '25%', alignItems: 'center', gap: 6, opacity: on ? 1 : 0.45 }} accessible accessibilityLabel={`${title}: ${on ? sub : tr('weli', 'not yet')}`}>
             <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
-              <Icon name={on ? icon : 'lock'} size={22} color={on ? '#FFFFFF' : t.muted} width={1.8} />
+              <Icon name={on ? icon : 'lock'} size={22} color={on ? t.onPri : t.muted} width={1.8} />
             </View>
             <Text numberOfLines={2} style={{ fontSize: 11.5, lineHeight: 15, textAlign: 'center', color: t.ink, paddingHorizontal: 2 }}>{title}</Text>
           </View>

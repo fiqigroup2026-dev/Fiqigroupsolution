@@ -174,6 +174,9 @@ async function load(quiet = false) {
     ];
     $('topStats').replaceChildren(...tiles.map(([k, v, cls]) =>
       el('div', { className: cls }, el('div', { className: 'k', textContent: k }), el('div', { className: 'v', textContent: v }))));
+    // Four tiles of "$0.00" read as "nothing happens here"; before the first campaign the
+    // explanation below says what this page will show instead.
+    $('topStats').hidden = !campaigns.length;
 
     if (!campaigns.length) {
       // An honest empty state that still tells a first visitor what this page will be.
