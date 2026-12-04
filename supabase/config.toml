@@ -21,7 +21,9 @@ port = 54323
 [auth]
 enabled = true
 site_url = "https://fiqigroup.org"
-additional_redirect_urls = ["https://fiqigroup.org/**", "https://www.fiqigroup.org/**", "https://fiqigroup.vercel.app/**", "http://localhost:5173/**", "http://127.0.0.1:5173/**", "fiqigroup://**", "exp://**"]
+# Production only: the site, its Vercel address and the app. No localhost or exp:// (Expo Go): a sign-in
+# link could otherwise hand a session to any of those. Development uses its own Supabase project.
+additional_redirect_urls = ["https://fiqigroup.org/**", "https://www.fiqigroup.org/**", "https://fiqigroup.vercel.app/**", "fiqigroup://**"]
 
 # Sign-ups are open (see below). Admins still invite staff through the
 # maamul-isticmaale function and set their role; Google creates member accounts
@@ -90,6 +92,14 @@ verify_jwt = true
 # WaafiPay has no Supabase key. Every event is authenticated by its
 # HMAC-SHA256 signature instead (see the function).
 [functions.waafi-webhook]
+verify_jwt = false
+
+# Card, Apple Pay and Google Pay (Stripe Checkout): called with the anon key.
+[functions.kaar-bixi]
+verify_jwt = true
+
+# Stripe has no Supabase key: every event is checked by its Stripe-Signature.
+[functions.kaar-webhook]
 verify_jwt = false
 
 # Email. Called by the database (pg_net) with a key from integration_secrets,

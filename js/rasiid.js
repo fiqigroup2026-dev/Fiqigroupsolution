@@ -15,7 +15,11 @@ const money = (n, c) => { const s = Number(n).toLocaleString('en-US', { minimumF
 const FUND = { Guud: 'Guud', Zakada: 'Zakada', Sadaqo: 'Sadaqo', Gaar: 'Gaar (loo qoondeeyay)' };
 
 function el(tag, props = {}, ...kids) {
-  const n = Object.assign(document.createElement(tag), props);
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (/^(aria|data)-/.test(k)) { if (v != null && v !== false) n.setAttribute(k, String(v)); } // attributes, not properties
+    else n[k] = v;
+  }
   for (const k of kids) if (k != null) n.append(k);
   return n;
 }
@@ -49,7 +53,7 @@ function state(text) {
       el('b', { textContent: money(r.amount, r.currency) })),
     el('div', { className: 'rc-rows' },
       row('Bixiyaha', r.is_anonymous ? 'Bixiye qarsoodi ah' : r.donor_name),
-      r.dedication_name ? row(r.dedication_kind === 'xus' ? 'Xuska' : 'Sharafta', r.dedication_name) : null,
+      r.dedication_name ? row(r.dedication_kind === 'xus' ? 'Xuska' : r.dedication_kind === 'qurbaan' ? 'Qurbaanka' : 'Sharafta', r.dedication_name) : null,
       row('Ololaha', r.campaign_title),
       row('Sanduuqa', FUND[r.fund] || r.fund),
       row('Habka', r.method),

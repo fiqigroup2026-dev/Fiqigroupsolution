@@ -10,21 +10,22 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Radius } from '@/constants/theme';
-import { type Campaign, type Gift, publicFile } from '@/lib/api';
-import { ago, money, moneyShort } from '@/lib/format';
+import { type Campaign, type Gift, phaseOf, publicFile } from '@/lib/api';
+import { ago, money, moneyShort, soDate } from '@/lib/format';
+import { tr } from '@/lib/i18n';
 import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, hair, Progress, Tag, tap, useTheme } from '@/ui/kit';
 
 export const CAT_ICON: Record<string, IconName> = {
   Biyo: 'water', Caafimaad: 'heart', Cunto: 'inbox', Abaar: 'inbox', Hoy: 'home', Waxbarasho: 'report',
-  'Agoon iyo Carmal': 'people', Aas: 'flag', Nabad: 'shield', 'Mag / Diya': 'shield', Khilaaf: 'shield', Kale: 'hand',
+  'Agoon iyo Carmal': 'people', Aas: 'flag', Qurbaan: 'sparkle', Nabad: 'shield', 'Mag / Diya': 'shield', Khilaaf: 'shield', Kale: 'hand',
 };
 export const catIcon = (c?: string | null) => CAT_ICON[c || ''] || 'hand';
 
 export const coverFor = (c: Pick<Campaign, 'cover_url' | 'category'>) =>
   publicFile(c.cover_url) ? { uri: publicFile(c.cover_url)! } : null;
 
-export function Cover({ c, iconSize = 40 }: { c: Pick<Campaign, 'cover_url' | 'category'>; iconSize?: number }) {
+export function Cover({ c, iconSize = 40 }: { c: Pick<Campaign, 'cover_url' | 'category'> & { title?: string }; iconSize?: number }) {
   const t = useTheme();
   const [failed, setFailed] = useState(false);
   const src = coverFor(c);
@@ -35,7 +36,7 @@ export function Cover({ c, iconSize = 40 }: { c: Pick<Campaign, 'cover_url' | 'c
       </View>
     );
   }
-  return <Image source={src} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} onError={() => setFailed(true)} />;
+  return <Image accessibilityLabel={c.title ? tr(`Sawirka ${c.title}`, `Photo: ${c.title}`) : tr('Sawirka mashruuca', 'Project photo')} source={src} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} onError={() => setFailed(true)} />;
 }
 
 /** Photo credit under an image. */
@@ -53,12 +54,15 @@ export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean; lead?: 
   const raised = Number(c.total_raised || 0);
   const pct = goal ? Math.min(100, (raised / goal) * 100) : 0;
   const closed = c.status !== 'furan';
+  const upcoming = phaseOf(c) === 'upcoming';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={c.title} onPress={() => { tap(); open(c); }}
+    <Pressable accessibilityRole="button" accessibilityLabel={upcoming ? `${c.title}. ${tr(`Wuxuu bilaabanayaa ${soDate(c.starts_on)}`, `Starts ${soDate(c.starts_on)}`)}` : c.title} onPress={() => { tap(); open(c); }}
       style={({ pressed }) => ({ width: wide ? 280 : undefined, gap: 10, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ aspectRatio: wide ? 4 / 3 : 3 / 2, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: t.surface2 }}>
         <Cover c={c} />
-        {closed ? <View style={{ position: 'absolute', top: 10, left: 10 }}><Tag text="La xiray" tone="mute" /></View> : null}
+        {closed ? <View style={{ position: 'absolute', top: 10, left: 10 }}><Tag text={tr('La xiray', 'Closed')} tone="mute" /></View>
+          : upcoming ? <View style={{ position: 'absolute', top: 10, left: 10, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(10,10,11,0.78)' }}><Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>{tr(`Soo socda · ${soDate(c.starts_on)}`, `Coming up · ${soDate(c.starts_on)}`)}</Text></View>
+          : c.zakat_eligible ? <View style={{ position: 'absolute', top: 10, left: 10, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.92)' }}><Text style={{ fontSize: 12, fontWeight: '700', color: '#0A0A0B' }}>{tr('Zakada waa la qaataa', 'Zakat eligible')}</Text></View> : null}
       </View>
       <View style={{ gap: 3 }}>
         <Text numberOfLines={2} style={{ fontSize: 16, lineHeight: 21, fontWeight: '600', color: t.ink }}>{c.title}</Text>
@@ -67,15 +71,15 @@ export function CampaignCard({ c, wide }: { c: Campaign; wide?: boolean; lead?: 
       {goal ? <Progress pct={pct} height={4} /> : null}
       <Text style={{ fontSize: 14.5, color: t.ink2, fontVariant: ['tabular-nums'] }}>
         <Text style={{ fontWeight: '700', color: t.ink }}>{moneyShort(raised, c.currency)}</Text>
-        {goal ? ` ee ${moneyShort(goal, c.currency)} · ${Math.round(pct)}%` : ` · ${c.contributor_count} tabaruc`}
-        {!closed && c.days_left != null ? ` · ${c.days_left} maalmood` : ''}
+        {goal ? ` ${tr('ee', 'of')} ${moneyShort(goal, c.currency)} · ${Math.round(pct)}%` : ` · ${c.contributor_count} ${tr('tabaruc', 'gifts')}`}
+        {!closed && c.days_left != null ? ` · ${c.days_left} ${tr('maalmood', 'days')}` : ''}
       </Text>
     </Pressable>
   );
 }
 
 export const dedLine = (g: Pick<Gift, 'dedication_kind' | 'dedication_name'>) =>
-  g.dedication_name ? `${g.dedication_kind === 'xus' ? 'xuska' : 'sharafta'} ${g.dedication_name}` : null;
+  g.dedication_name ? `${({ xus: 'xuska', sharaf: 'sharafta', qurbaan: 'qurbaanka' } as Record<string, string>)[g.dedication_kind || ''] || 'sharafta'} ${g.dedication_name}` : null;
 
 export function GiftRow({ g, sub, first }: { g: Gift; sub?: string; first?: boolean }) {
   const t = useTheme();
@@ -117,5 +121,5 @@ export function LiveDot() {
 }
 
 export function StatusTag({ c }: { c: Campaign }) {
-  return c.status === 'furan' ? <Tag text="Furan" tone="ok" /> : <Tag text="La xiray" tone="mute" />;
+  return c.status === 'furan' ? <Tag text={tr('Furan', 'Open')} tone="ok" /> : <Tag text={tr('La xiray', 'Closed')} tone="mute" />;
 }

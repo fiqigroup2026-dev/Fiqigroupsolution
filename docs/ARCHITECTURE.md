@@ -105,7 +105,7 @@ So, step by step:
 1. The treasurer opens Tabaruca → "Diiwaan geli tabaruc", or pastes the SMS; the portal parses the amount and reference.
 2. The row is inserted into `contributions` (RLS allows `maamule` and `xisaabiye`).
 3. Triggers assign the receipt number and write the audit line.
-4. The next time anyone opens the campaign page, `campaign_totals` and `contributions_public` already include it. There is no cache or publish step.
+4. The next time anyone opens the campaign page, `campaign_totals` and `contributions_public` already include it. There is no cache or publish step. Pages and app screens that are already open catch up by themselves within seconds (§4d).
 
 **Paid online** (WaafiPay, once switched on):
 
@@ -147,6 +147,223 @@ and RLS decides. Errors come back in Somali through `dbMessage`.
 | Isticmaalayaasha | Invite, change role, deactivate, reset link | maamule |
 | Dejinta | Organisation, payment numbers, Online (WaafiPay), account, 2FA | all; editing is admin only |
 
+## 4a. Country branches
+
+Fiqi Group works in Somalia and with the diaspora, so the site, the app and
+the portal follow a **country** (`public.countries`: Somalia, Djibouti,
+Ethiopia, Kenya, Uganda, the Gulf, Türkiye, the UK, Scandinavia, the
+Netherlands, Germany, North America, Australia; head office adds more in
+Dejinta → Dalalka).
+
+**Visitors.** The website (`js/country.js`) and the app (`mobile/src/lib/country.tsx`)
+find the visitor's country from the device's location — only after they tap
+"Isticmaal goobtayda", or silently if they allowed it before — and the visitor
+can always choose instead. The position is matched to a country **on the
+device** (`js/geo.js`, `mobile/src/lib/geo.ts`, outlines in
+`assets/geo/countries.json`); it is never sent anywhere. Only the two-letter
+code is kept. It changes three things:
+
+| What | Where it comes from |
+|---|---|
+| Ways to give and the numbers to send to | `countries.payment_methods`; head office's (`org_settings`) when the country has none |
+| Contact person, phone, WhatsApp, email, address | `countries`; head office's for any empty field |
+| Which campaigns and news come first | `campaign_totals.country`, `campaign_updates_public.country` — the visitor's country, then campaigns for everyone, then the rest |
+
+Help requests, volunteer sign-ups, contact messages and new accounts carry the
+chosen country, so they reach that country's branch.
+
+**Staff.** `profiles.branch` is a staff member's country. **NULL = head
+office**, who see and manage every country. A branch's maamule, xisaabiye and
+guddi see and change **only their country's rows** — enforced in Postgres:
+
+- Branch-owned tables have a `country` column. Child rows take it from their
+  parent in a trigger (`set_row_country`): gifts and expenses from the
+  campaign (dues from the member), notes from the help request, checks and
+  transfers from the account. The browser never decides it.
+- One RESTRICTIVE policy per table, `branch scope`, is ANDed with every
+  existing role and 2FA policy: `my_branch() is null or country = my_branch()`.
+  It applies to signed-in users only; the public views and the payment
+  gateway are unaffected.
+- A branch's money account only holds that branch's money; a head-office
+  account may hold any. A branch moves money only between its own accounts;
+  head office moves it between branches (the receiving branch sees it arrive).
+- A campaign or account with money booked to it cannot change country.
+  Moving a help request to another branch takes its notes along.
+- Organisation-wide settings, closing months, the email outbox and gateway
+  events are head office only. A branch maamule edits only their own country
+  (Dejinta → Dalkaaga) and manages only the people of their branch; only head
+  office changes someone's branch, and there is always at least one active
+  head-office maamule (`guard_last_admin`). `maamul-isticmaale` applies the
+  same rules, because it runs with the service key.
+- Staff emails (`ogeysiis`) about a country's request, message, expense or
+  volunteer go to that branch and head office.
+
+In the portal, head office can narrow every page to one country (top bar);
+campaign, account and member forms ask head office for the country and file a
+branch's own under the branch automatically.
+
+Tests: `npm test` runs `supabase/tests/branches.test.mjs` (every migration on
+a local PGlite database, then 61 checks of who can see and change what) and
+`scripts/country-shapes.test.mjs` (70 real places, border towns included).
+After adding a country to `SERVED` in `scripts/build-country-shapes.mjs`,
+rebuild the outlines with `npm run geo:build -- <ne_10m.geojson> <ne_50m.geojson>`
+(Natural Earth admin-0 countries, public domain).
+
+## 4b. Engagement: notifications, reactions, stories, impact
+
+**Push notifications (app).** Never asked for at first launch — only when
+someone follows a campaign ("La soco"), asks to hear about their help request,
+sets a zakat reminder, or opens Aniga → Ogeysiisyada.
+
+| Kind (`push_devices.prefs`) | Who gets it |
+|---|---|
+| `war` — news and proof of work | phones following the campaign, and donors who gave to it while signed in |
+| `olole_cusub` — a new campaign | phones in its country (all phones for a head-office campaign) |
+| `codsi` — a help request's status | phones that proved the request (reference + last 4 digits of the phone; 5 wrong tries an hour) — status only, never names or stories |
+| `fariin` — a chat message | the other members of a group or direct conversation; the member when the organisation replies (bursts collapse to one) |
+
+The phone's Expo push token is its credential: every `push_*` function takes
+it, and no API key can read `push_devices`, `push_follows` or `push_watches`.
+Signing in links the phone to the account, signing out unlinks it. Triggers
+queue events in `push_outbox` and wake `ogeysiis` with `{ push: id }` through
+the same pg_net hook and key as email (no email setup needed);
+`supabase/functions/_shared/push.ts` sends through Expo in batches of 100 and
+switches off phones Expo reports as gone. The zakat reminder is a local,
+yearly notification — it never leaves the phone.
+
+**Reactions.** 🤲 Duco, 🙏 Mahadsanid, ❤️ under news and proofs, in the app and
+on the website (`js/updates-feed.js`). A random id kept on the device counts
+each kind once; `react()` is throttled (120 an hour per device) and only the
+totals are public (`update_reaction_counts`).
+
+**Stories (app, Hoyga).** One circle per campaign that posted photos in the
+last 60 days, proofs marked ✅, the visitor's country first; full-screen viewer
+`src/app/sheeko.tsx` (tap to move, hold to pause).
+
+**Saamaynta (app).** What your giving did: the gifts given on this phone
+(their receipts) and those recorded to your account, the campaigns they went
+to, and those campaigns' latest news and proofs.
+
+**Events (munaasabado).** Staff publish community meetings, trainings,
+celebrations, du'a gatherings and volunteer days in the portal (Adeegyada
+bulshada → Munaasabadaha), per branch like everything else. The app lists them
+(Hoyga "Munaasabadaha soo socda", `/munaasabado`, `/munaasabad/[id]`), and
+people say "Waan imanayaa" — anonymous (the same random device id as
+reactions) with an optional first name only the organisers see, capacity
+enforced, and a local reminder on the phone two hours before. Publishing an
+event notifies phones in its country (push `munaasabad`, under the
+"olole_cusub" switch). Public: `events_public` (with the "going" count) and
+`rsvp()`; tables `events`, `event_rsvps`.
+
+**Share cards (app).** `/wadaag/[slug]` draws a 4:5 picture — the campaign
+photo, title, progress, short link and mark — on the phone
+(react-native-view-shot) and hands it to the share sheet (expo-sharing). After
+giving, the card says "Waxaan taageeray" and never shows the amount.
+
+**Language (app).** Somali (default) or English — Aniga → Luqadda. Strings are
+written in place as pairs, `tr('Bixi deeq', 'Give')` (`mobile/src/lib/i18n.tsx`);
+changing the language rebuilds the screen stack so every screen redraws. The
+public screens, forms and notifications settings are in both languages; the
+staff workspace, the introduction and messages from the server stay Somali.
+
+Tests: `supabase/tests/engagement.test.mjs` (30 checks) and
+`supabase/tests/events.test.mjs` (24 checks) run with `npm test`.
+
+## 4c. Account administration and self-service
+
+- **Two people to grant power.** Making someone Maamule or Xisaabiye becomes a
+  `role_requests` row when another administrator who could approve exists
+  (head office, or the same branch); that administrator — never the one who
+  asked — approves or declines in Isticmaalayaasha. With a single
+  administrator it is granted at once and logged as such. The database
+  refuses direct writes of those roles from any signed-in user, so only
+  `maamul-isticmaale` (after the check) can grant them.
+- **Access review**, monthly, on Isticmaalayaasha: staff not signed in for 60
+  days, staff without two-step sign-in, invitations not accepted after 7
+  days, blocked people who still hold a staff role. "Done" is written to the
+  activity log; the sidebar shows a badge when it is overdue.
+- **Sign out everywhere** (`admin_sign_out_everywhere`, server only) — also
+  applied when someone is blocked. Bulk block / unblock / sign-out and a CSV
+  export of the list; each person's recent activity in their panel; a
+  "who can do what" table.
+- **Members delete their account or download their data** themselves —
+  app (Aniga → Akoonkayga) and web (`tirtir-akoon.html`), as Google Play
+  requires: `delete_my_account('TIRTIR')` and `my_data_export()`. Money
+  records stay in the public ledger, unlinked; staff accounts are removed
+  by another administrator.
+
+App usability: screens open with what they showed last (kept on the phone,
+readable offline); one search for campaigns, events and news (`/raadi`);
+the donate form remembers a returning giver; a giving plan (`/qorshe`) —
+monthly, Fridays or Ramadan nights — reminds and opens the donate form
+already filled in. Website: `munaasabado.html` lists events with RSVP and
+an .ics calendar file. Tests: `account.test.mjs` and the role checks in
+`branches.test.mjs`.
+
+## 4d. Live updates and safe edits
+
+**Live updates.** `live_versions` holds one counter per area: `campaigns`,
+`money`, `updates`, `events`, `community`, `wells`, `settings` and `staff`.
+A statement-level trigger on each table moves its area's counter, at most
+once per transaction, so importing a hundred gifts is one bump. The table
+is in the `supabase_realtime` publication.
+
+- **Who can read it:** anyone can read the public areas. Only staff can read
+  `staff`, which covers help requests, messages, payments in progress and
+  accounts.
+- **Who can write it:** nobody, directly. Only the triggers move a counter.
+- **What travels:** area names and numbers only, nothing personal.
+- **Left out on purpose:** anonymous reactions, poll votes and RSVPs, which
+  can arrive in bursts.
+
+Listeners refresh the affected data when a counter moves. Each one waits
+for a burst of changes to settle, refreshes at most once every 5 seconds,
+and catches up when the page or app comes back to the front.
+
+- **Website** (`js/live.js`): pages listen with `onLive(areas, fn)`. A page
+  waits while the visitor is giving, typing, watching a clip or selecting
+  text, and keeps the open tab, the scroll position and keyboard focus. The
+  project page briefly shows "… ayaa hadda bixiyay $X" for a new gift.
+- **Portal** (`js/portal/app.js`): reloads only the parts of the store that
+  changed (`AREA_KEYS`, `loadAll(keys)`). It says what arrived from outside
+  (new gift, help request, message). While a form is open, it offers a "Xog
+  cusub" button instead of redrawing the page.
+- **App** (`mobile/src/lib/live.ts`): `useLoad(fn, deps, cache, live)`
+  refreshes quietly, with no spinner. A screen that isn't in front waits
+  until it is. There is no connection while the app is in the background.
+
+**Safe edits.** Contributions and expenses carry an `updated_at` that every
+edit moves, as campaigns already did. The portal's `saveEdit(table, row,
+patch)` saves only if `updated_at` is still the one the form opened with.
+
+- **Ordinary edit:** if someone saved in between, nothing is saved. The
+  form says who changed which fields, from the activity log, and a second
+  press saves over it knowingly.
+- **Decisions** (approving or refusing an expense, marking a pledge as
+  received) are strict: the person has to reopen the item and look at the
+  new figures first.
+- **App:** its expense approval applies the same rule.
+
+Tests: `live.test.mjs`.
+
+## 4e. Where the money goes, and what leaves the portal
+
+The numbers the public pays into need two administrators to change: the
+`org_settings` wallets, hawala and bank, and `countries.payment_methods`.
+A save in Dejinta → Lacag-bixinta, or in a country's form, becomes a
+`payment_change_requests` row. A second administrator approves or refuses
+it in Sugaya, and the database refuses direct writes to those fields. All
+administrators of that place are emailed (`ogeysiis`, event `lacag_beddel`).
+With a single administrator the change applies at once and is announced.
+Other settings, such as the payment note, still save directly. Code:
+`js/portal/pay-changes.js`.
+
+Staff exports (CSV lists and the backup) are logged before the file is
+made (`log_export`, `logExport` in `js/portal/data.js`). The app's staff
+workspace is behind the phone's own lock (`mobile/src/lib/staff-lock.tsx`).
+Third-party scripts are served from this site (`js/vendor`), and the CSP
+allows no others. Tests: `payment.test.mjs`.
+
 ## 5. Files
 
 | Path | Role |
@@ -157,6 +374,10 @@ and RLS decides. Errors come back in Somali through `dbMessage`.
 | `supabase/functions/waafi-webhook/` | WaafiPay's signed notifications |
 | `supabase/functions/_shared/` | WaafiPay helpers (`waafi.ts`, unit-tested), crediting, CORS |
 | `js/portal/` | The portal |
+| `js/live.js`, `mobile/src/lib/live.ts` | Live updates for the website and portal, and for the app (§4d) |
+| `js/portal/pay-changes.js` | Requests to change payment numbers, approved by a second administrator (§4e) |
+| `js/vendor/` | supabase-js and the QR code generator, served from this site (sources and checksums in its README) |
+| `mobile/src/lib/staff-lock.tsx` | The phone's lock in front of the app's staff workspace |
 | `js/bixi.js` | The public "Bixi hadda" dialog |
 | `js/updates-feed.js`, `js/poster.js`, `js/xisaabtanka.js` | Public updates timeline, printable QR poster, monthly statement |
 | `js/portal/views-updates.js` | Writing, confirming and publishing updates and proofs |

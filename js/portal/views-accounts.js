@@ -11,6 +11,7 @@
  */
 import { h, icon, btn, tag, fld, inp, ta, sel, empty, money, soDate, today, toast, openDrawer, group, confirmStep } from './ui.js';
 import { supabase, store, me, can, write, sum } from './data.js';
+import { countryField } from './branch.js';
 
 export const KIND = { mobile: 'Lacag mobile', bank: 'Bangi', cash: 'Lacag caddaan', hawala: 'Xawaalad', kale: 'Kale' };
 const KIND_ICON = { mobile: 'phone', bank: 'wallet', cash: 'wallet', hawala: 'send', kale: 'wallet' };
@@ -113,6 +114,8 @@ function accountForm(a, ctx) {
   const openOn = inp({ type: 'date', value: v('opening_on', today()), disabled: edit });
   const active = h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: v('is_active', true) }), h('span', {}, h('b', { text: 'Waa firfircoon yahay' }), h('small', { text: 'Akoon la joojiyay lama dooran karo; taariikhdiisu way haraysaa.' })));
   const note = ta({ value: v('note'), maxlength: 500, rows: 2 });
+  const country = countryField(v('country', null), { label: 'Laanta akoonka',
+    hint: 'Akoonka laan wuxuu qaataa lacagta laantaas oo keliya. Akoonka xafiiska dhexe wuxuu qaadan karaa laan kasta.' });
   openDrawer({
     title: edit ? 'Wax ka bedel akoonka' : 'Akoon cusub', icon: 'wallet',
     sub: 'Meel kasta oo lacagta ururku joogto: wallet, bangi, ama sanduuq caddaan oo qof la magacaabay hayo.',
@@ -121,7 +124,8 @@ function accountForm(a, ctx) {
       group('Akoonka', null,
         fld('Magaca', name),
         h('div', { class: 'two' }, fld('Nooca', kind), fld('Lacagta', cur, edit ? 'Lama bedeli karo kadib' : null)),
-        h('div', { class: 'two' }, fld('Cidda haysa', holder), fld('Aqoonsiga', ident))),
+        h('div', { class: 'two' }, fld('Cidda haysa', holder), fld('Aqoonsiga', ident)),
+        country.node),
       edit ? null : group('Haraaga bilowga', 'Inta akoonku hayay maalinta aad bilaabayso diiwaanka',
         h('div', { class: 'two' }, fld('Haraaga', open), fld('Taariikhda', openOn))),
       active, fld('Qoraal', note)),
@@ -129,6 +133,7 @@ function accountForm(a, ctx) {
       if (name.value.trim().length < 2) throw new Error('Geli magaca akoonka.');
       const row = { name: name.value.trim(), kind: kind.value, holder: holder.value.trim() || null, identifier: ident.value.trim() || null,
         is_active: active.querySelector('input').checked, note: note.value.trim() || null };
+      if (can.hq()) row.country = country.value();
       if (edit) await write(supabase.from('money_accounts').update(row).eq('id', a.id));
       else await write(supabase.from('money_accounts').insert({ ...row, currency: cur.value, opening_balance: Number(open.value || 0), opening_on: openOn.value || today(), created_by: me.profile.id }));
       toast(edit ? 'Waa la kaydiyay' : 'Akoonka waa lagu daray');

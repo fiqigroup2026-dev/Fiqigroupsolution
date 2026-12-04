@@ -15,6 +15,7 @@ import { friendly } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
 import { Avatar, Empty, hair, Skeleton, tap, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
+import { tr } from '@/lib/i18n';
 
 const when = (iso: string) => {
   const d = new Date(iso);
@@ -72,10 +73,10 @@ export function ChatList({ staff, onCount, actions }: { staff: boolean; onCount?
         {actions}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
-        {([['all', 'Dhammaan'], ['unread', unreadCount ? `Aan la akhrin ${unreadCount}` : 'Aan la akhrin'], ['groups', 'Kooxo']] as [Filter, string][]).map(([k, l]) => {
+        {([['all', tr("Dhammaan", "All")], ['unread', unreadCount ? tr(`Aan la akhrin ${unreadCount}`, `Unread ${unreadCount}`) : tr("Aan la akhrin", "Unread")], ['groups', tr("Kooxo", "Groups")]] as [Filter, string][]).map(([k, l]) => {
           const on = f === k;
           return (
-            <Pressable key={k} onPress={() => { tap(); setF(k); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+            <Pressable key={k} onPress={() => { tap(); setF(k); }} accessibilityRole="tab" aria-selected={on}
               style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: on ? WA.chipOn : '#F0F2F5', opacity: pressed ? 0.75 : 1 })}>
               <Text style={{ fontSize: 14.5, fontWeight: '500', color: on ? WA.accentText : '#54656F' }}>{l}</Text>
             </Pressable>
@@ -88,7 +89,7 @@ export function ChatList({ staff, onCount, actions }: { staff: boolean; onCount?
           {!staff && !s && f === 'all' ? (
             <Row title="Kooxda Fiqi Group" sub={help?.last_preview || 'Caawimaad, su’aalo, lacag — si gaar ah'} time={help ? when(help.last_message_at) : ''} unread={help?.unread || 0}
               pinned avatar={<View style={{ width: 50, height: 50, borderRadius: 25, borderWidth: hair, borderColor: t.line2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                <Image source={require('@/assets/images/mark.png')} style={{ width: 34, height: 34 }} contentFit="contain" /></View>}
+                <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 34, height: 34 }} contentFit="contain" /></View>}
               onPress={openHelp} />
           ) : null}
           {rest.length ? rest.map((x) => (
@@ -101,7 +102,7 @@ export function ChatList({ staff, onCount, actions }: { staff: boolean; onCount?
                 </View>
               ) : <Avatar name={chatTitle(x, staff)} size={50} />}
               onPress={() => router.push({ pathname: '/chat/[id]', params: { id: x.id } })} />
-          )) : s || f !== 'all' ? <Empty icon="search" title={f === 'unread' ? 'Wax aan la akhrin ma jiraan' : 'Waxba lama helin'} /> : null}
+          )) : s || f !== 'all' ? <Empty icon="search" title={f === 'unread' ? tr("Wax aan la akhrin ma jiraan", "Nothing unread") : tr("Waxba lama helin", "Nothing found")} /> : null}
         </>
       )}
     </View>

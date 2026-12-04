@@ -67,9 +67,13 @@ features that need to store data.
 ## Getting started
 
 ```bash
-npm install          # installs the Supabase CLI only
+npm install          # the Supabase CLI and the test database (PGlite)
 npm run dev          # serves the site at http://localhost:5173
+npm test             # database permission tests + GPS → country tests
 ```
+
+The site, app and portal are country-specific (country branches): see
+[docs/ARCHITECTURE.md § 4a](docs/ARCHITECTURE.md#4a-country-branches).
 
 The pages load `supabase-js` from jsDelivr as an ES module, so they must be
 served over HTTP — opening the `.html` files straight off disk will not work.

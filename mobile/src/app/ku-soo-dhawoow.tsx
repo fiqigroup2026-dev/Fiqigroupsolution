@@ -20,17 +20,18 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { setPref } from '@/lib/prefs';
+import { tr } from '@/lib/i18n';
 import { Icon, type IconName } from '@/ui/icon';
 import { Button, Progress, tap, useTheme } from '@/ui/kit';
 
 const PAGES = 4;
-const WANTS: [string, IconName, string][] = [
-  ['deeq', 'heart', 'Bixi deeq'],
-  ['caawimaad', 'hand', 'Codso caawimaad'],
-  ['mutadawac', 'people', 'Noqo mutadawac'],
-  ['wada', 'chat', 'Kooxaha wada-hadalka'],
-  ['war', 'bell', 'La soco warka'],
-  ['zakat', 'calc', 'Xisaabi zakada'],
+const WANTS = (): [string, IconName, string][] => [
+  ['deeq', 'heart', tr('Bixi deeq', 'Give')],
+  ['caawimaad', 'hand', tr('Codso caawimaad', 'Ask for help')],
+  ['mutadawac', 'people', tr('Noqo mutadawac', 'Volunteer')],
+  ['wada', 'chat', tr('Kooxaha wada-hadalka', 'Chat groups')],
+  ['war', 'bell', tr('La soco warka', 'Follow the news')],
+  ['zakat', 'calc', tr('Xisaabi zakada', 'Work out my zakat')],
 ];
 
 export default function Welcome() {
@@ -71,7 +72,7 @@ export default function Welcome() {
         <Pressable onPress={() => finish(true)} hitSlop={12} accessibilityRole="button"
           style={({ pressed }) => ({ position: 'absolute', top: ins.top + 10, right: 16, paddingHorizontal: 14, height: 34, borderRadius: 17, justifyContent: 'center',
             backgroundColor: i < 2 ? 'rgba(0,0,0,0.35)' : t.surface2, opacity: pressed ? 0.6 : 1 })}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: i < 2 ? '#FFFFFF' : t.ink2 }}>Ka bood</Text>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: i < 2 ? '#FFFFFF' : t.ink2 }}>{tr('Ka bood', 'Skip')}</Text>
         </Pressable>
       ) : null}
 
@@ -79,7 +80,7 @@ export default function Welcome() {
         <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }} accessibilityLabel={`Bogga ${i + 1} ee ${PAGES}`}>
           {Array.from({ length: PAGES }, (_, k) => <Dot key={k} k={k} x={x} width={width} />)}
         </View>
-        <Button title={i < last ? 'Sii wad' : 'Bilow'} haptic="medium" onPress={() => (i < last ? goTo(i + 1) : finish())} />
+        <Button title={i < last ? tr('Sii wad', 'Continue') : tr('Bilow', 'Start')} haptic="medium" onPress={() => (i < last ? goTo(i + 1) : finish())} />
       </View>
     </View>
   );
@@ -164,11 +165,11 @@ function PageWelcome({ width, height, active }: PageProps) {
       <Sheet>
         <Reveal show={active} delay={100}>
           <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
-            <Image source={require('@/assets/images/mark.png')} style={{ width: 38, height: 38 }} contentFit="contain" />
+            <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 38, height: 38 }} contentFit="contain" />
           </View>
         </Reveal>
-        <Reveal show={active} delay={250}><Title>Ku soo dhawoow Fiqi Group</Title></Reveal>
-        <Reveal show={active} delay={420}><Lead>Garasho dhaqan iyo guri nabaddeed — bulsho ku dhisan wadatashi, kalsooni iyo wax-wada-qabsi.</Lead></Reveal>
+        <Reveal show={active} delay={250}><Title>{tr('Ku soo dhawoow Fiqi Group', 'Welcome to Fiqi Group')}</Title></Reveal>
+        <Reveal show={active} delay={420}><Lead>{tr('Garasho dhaqan iyo guri nabaddeed — bulsho ku dhisan wadatashi, kalsooni iyo wax-wada-qabsi.', 'Cultural understanding and a home of peace — a community built on consultation, trust and working together.')}</Lead></Reveal>
       </Sheet>
     </View>
   );
@@ -194,8 +195,8 @@ function PageCommunity({ width, height, top, active }: PageProps) {
         <Credit>Sawirro: Fiqi Group · UN Photo (PD) · A. Shire (PD)</Credit>
       </View>
       <Sheet>
-        <Reveal show={active} delay={300}><Title>Bulsho isku duuban</Title></Reveal>
-        <Reveal show={active} delay={450}><Lead>Odayaal, culimo iyo dhallinyaro — waxaan wada dhisnaa nabad, waxaanna wada daryeelnaa kuwa u baahan.</Lead></Reveal>
+        <Reveal show={active} delay={300}><Title>{tr('Bulsho isku duuban', 'A close-knit community')}</Title></Reveal>
+        <Reveal show={active} delay={450}><Lead>{tr('Odayaal, culimo iyo dhallinyaro — waxaan wada dhisnaa nabad, waxaanna wada daryeelnaa kuwa u baahan.', 'Elders, scholars and young people — together we build peace and care for those in need.')}</Lead></Reveal>
       </Sheet>
     </View>
   );
@@ -244,15 +245,15 @@ function PageTrust({ width, height, top, active }: PageProps) {
   useEffect(() => { if (!active) { timers.current.forEach(clearTimeout); const r = setTimeout(() => { setStage(0); setAmount(0); }, 300); return () => clearTimeout(r); } }, [active]);
 
   const steps: [IconName, string, string][] = [
-    ['heart', `Tabaruc $${amount} ayaa la helay`, 'Lacagtu waxay gashaa sanduuqa ololaha'],
-    ['receipt', 'Rasiid ayaa laguu diray', 'Waad hubin kartaa in ay timid'],
-    ['checkCircle', 'Laba qof ayaa ansixiyay', 'Xisaabiye iyo xubin guddi — mid kasta gooni'],
-    ['water', '$25 → ceelka bulshada', 'Qof walba wuu arki karaa halka ay tagtay'],
+    ['heart', tr(`Tabaruc ${amount} ayaa la helay`, `A ${amount} gift arrives`), tr('Lacagtu waxay gashaa sanduuqa ololaha', 'The money goes into the campaign’s fund')],
+    ['receipt', tr('Rasiid ayaa laguu diray', 'A receipt is sent to you'), tr('Waad hubin kartaa in ay timid', 'You can check that it arrived')],
+    ['checkCircle', tr('Laba qof ayaa ansixiyay', 'Two people approved the spending'), tr('Xisaabiye iyo xubin guddi — mid kasta gooni', 'A treasurer and a committee member — each separately')],
+    ['water', '$25 → ceelka bulshada', tr('Qof walba wuu arki karaa halka ay tagtay', 'Anyone can see where it went')],
   ];
   return (
     <View style={{ width, height, paddingTop: top + 64, paddingHorizontal: 24, gap: 14 }}>
-      <Reveal show={active} delay={80}><Title>Lacag kasta waa la xisaabtamaa</Title></Reveal>
-      <Reveal show={active} delay={200}><Lead>Tijaabi: eeg sida tabaruc u socdo — tallaabo tallaabo.</Lead></Reveal>
+      <Reveal show={active} delay={80}><Title>{tr('Lacag kasta waa la xisaabtamaa', 'Every shilling is accounted for')}</Title></Reveal>
+      <Reveal show={active} delay={200}><Lead>{tr('Tijaabi: eeg sida tabaruc u socdo — tallaabo tallaabo.', 'Try it: see how a gift travels — step by step.')}</Lead></Reveal>
       <View style={{ marginTop: 6, gap: 0 }}>
         {steps.map(([ic, title, sub], n) => {
           const on = stage > n;
@@ -275,12 +276,12 @@ function PageTrust({ width, height, top, active }: PageProps) {
       </View>
       <Reveal show={active} delay={500}>
         <Breathe on={active && stage === 0}>
-        <Pressable onPress={run} accessibilityRole="button" accessibilityLabel="Tijaabi tusaale tabaruc"
+        <Pressable onPress={run} accessibilityRole="button" accessibilityLabel={tr('Tijaabi tusaale tabaruc', 'Try a sample gift')}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', height: 42, paddingHorizontal: 16, borderRadius: 21,
             backgroundColor: t.surface2, opacity: pressed ? 0.7 : 1 })}>
           <Icon name={stage >= 4 ? 'refresh' : 'heart'} size={17} color={t.ink} width={1.9} />
-          <Text style={{ fontSize: 15, fontWeight: '600', color: t.ink }}>{stage >= 4 ? 'Mar kale' : 'Tijaabi: bixi $25'}</Text>
-          <Text style={{ fontSize: 12.5, color: t.muted }}>tusaale</Text>
+          <Text style={{ fontSize: 15, fontWeight: '600', color: t.ink }}>{stage >= 4 ? tr('Mar kale', 'Again') : tr('Tijaabi: bixi $25', 'Try it: give $25')}</Text>
+          <Text style={{ fontSize: 12.5, color: t.muted }}>{tr('tusaale', 'example')}</Text>
         </Pressable>
         </Breathe>
       </Reveal>
@@ -292,14 +293,14 @@ function PageYou({ width, height, top, active, wants, toggle }: PageProps & { wa
   const t = useTheme();
   return (
     <View style={{ width, height, paddingTop: top + 64, paddingHorizontal: 24, gap: 12 }}>
-      <Reveal show={active} delay={80}><Title>Maxaa ku keenay?</Title></Reveal>
-      <Reveal show={active} delay={200}><Lead>Dooro inta ku habboon — app-ka ayaa sidaas kuu habaynaya. Waad bedeli kartaa goor walba.</Lead></Reveal>
+      <Reveal show={active} delay={80}><Title>{tr('Maxaa ku keenay?', 'What brings you here?')}</Title></Reveal>
+      <Reveal show={active} delay={200}><Lead>{tr('Dooro inta ku habboon — app-ka ayaa sidaas kuu habaynaya. Waad beddeli kartaa goor walba.', 'Pick what fits — the app will shape itself around it. You can change this any time.')}</Lead></Reveal>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 }}>
-        {WANTS.map(([k, ic, label], n) => {
+        {WANTS().map(([k, ic, label], n) => {
           const on = wants.includes(k);
           return (
             <Reveal key={k} show={active} delay={320 + n * 80} dy={12}>
-              <Pressable onPress={() => toggle(k)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label}
+              <Pressable onPress={() => toggle(k)} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={label}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 16, borderRadius: 23,
                   backgroundColor: on ? t.ink : t.surface2, opacity: pressed ? 0.75 : 1 })}>
                 <Icon name={on ? 'check' : ic} size={18} color={on ? '#FFFFFF' : t.ink} width={on ? 2.4 : 1.8} />
@@ -310,7 +311,7 @@ function PageYou({ width, height, top, active, wants, toggle }: PageProps & { wa
         })}
       </View>
       <Reveal show={active && wants.length > 0} delay={0}>
-        <Text style={{ fontSize: 13.5, color: t.muted, marginTop: 6 }}>{wants.length} ayaad dooratay · riix “Bilow”</Text>
+        <Text style={{ fontSize: 13.5, color: t.muted, marginTop: 6 }}>{tr(`${wants.length} ayaad dooratay · riix “Bilow”`, `${wants.length} chosen · tap “Start”`)}</Text>
       </Reveal>
     </View>
   );

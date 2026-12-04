@@ -69,7 +69,7 @@
   font-weight: 600;
   letter-spacing: .13em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text, #8a6417);
 }
 .p-eyebrow::before {
   content: "";
@@ -189,7 +189,7 @@
 .pill-warn  { background: var(--warn-soft); color: var(--warn); }
 .pill-neg   { background: var(--neg-soft);  color: var(--neg); }
 .pill-info  { background: var(--info-soft); color: var(--info); }
-.pill-mute  { background: #e7f0ea;          color: var(--muted); }
+.pill-mute  { background: #e7f0ea;          color: #556259; } /* 5.5:1 on its tint (var(--muted) was 4.2) */
 
 /* --------------------------------------------------------------- progress */
 

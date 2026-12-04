@@ -10,7 +10,7 @@
  * pending expenses are excluded. USD; any Somali shillings are reported
  * separately, never converted.
  */
-import { supabase } from './supabase-client.js';
+import { supabase, fetchAll } from './supabase-client.js';
 import { h, icon, money, soDate } from './portal/ui.js';
 import { paired, hbars } from './portal/charts.js';
 
@@ -28,7 +28,8 @@ const sum = (rows, f = (r) => r.amount) => rows.reduce((t, r) => t + Number(f(r)
 const usd = (v) => money(v, 'USD');
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 
-async function all(q) { const { data, error } = await q; if (error) throw error; return data || []; }
+/** Every row, page by page (one request stops at 1,000): a report must count them all. Ordered by id so pages never overlap. */
+async function all(build) { const { data, error } = await fetchAll(() => build().order('id')); if (error) throw error; return data || []; }
 
 function table(head, rows, { foot, align = [] } = {}) {
   const cls = (i) => (align[i] === 'r' ? 'r' : '');
@@ -52,18 +53,18 @@ export async function build(year, injected) {
   const inYear = (d) => d >= Y0 && d <= Y1;
 
   const [settings, campaigns, gifts, spends, people, accounts, transfers, checks, closed, cases, bens, members] = injected || await Promise.all([
-    all(supabase.from('org_settings').select('*').eq('id', 1)),
-    all(supabase.from('campaigns').select('id, title, is_published, status, goal_amount, currency')),
-    all(supabase.from('contributions').select('amount, currency, fund, method, campaign_id, received_on, donor_name, donor_phone, account_id, member_id, period, source').eq('status', 'la helay').limit(20000)),
-    all(supabase.from('expenses').select('title, amount, currency, fund, zakat_category, campaign_id, spent_on, payee, approved_by, approved_at, created_at, account_id').eq('status', 'la ansixiyay').limit(20000)),
-    all(supabase.from('profiles').select('id, full_name')),
-    all(supabase.from('money_accounts').select('*')),
-    all(supabase.from('account_transfers').select('*')),
-    all(supabase.from('account_checks').select('*').order('checked_on', { ascending: false })),
-    all(supabase.from('closed_periods').select('month')),
-    all(supabase.from('help_requests').select('status, category, created_at, support_amount')),
-    all(supabase.from('beneficiaries').select('created_at, household_size')),
-    all(supabase.from('members').select('is_active, joined_on, monthly_amount, currency')),
+    all(() => supabase.from('org_settings').select('*').eq('id', 1)),
+    all(() => supabase.from('campaigns').select('id, title, is_published, status, goal_amount, currency')),
+    all(() => supabase.from('contributions').select('amount, currency, fund, method, campaign_id, received_on, donor_name, donor_phone, account_id, member_id, period, source').eq('status', 'la helay')),
+    all(() => supabase.from('expenses').select('title, amount, currency, fund, zakat_category, campaign_id, spent_on, payee, approved_by, approved_at, created_at, account_id').eq('status', 'la ansixiyay')),
+    all(() => supabase.from('profiles').select('id, full_name')),
+    all(() => supabase.from('money_accounts').select('*')),
+    all(() => supabase.from('account_transfers').select('*')),
+    all(() => supabase.from('account_checks').select('*').order('checked_on', { ascending: false })),
+    all(() => supabase.from('closed_periods').select('month')),
+    all(() => supabase.from('help_requests').select('status, category, created_at, support_amount')),
+    all(() => supabase.from('beneficiaries').select('created_at, household_size')),
+    all(() => supabase.from('members').select('is_active, joined_on, monthly_amount, currency')),
   ]);
   const org = settings[0]?.org_name || 'Fiqi Group';
   const who = (id) => people.find((p) => p.id === id)?.full_name || '—';

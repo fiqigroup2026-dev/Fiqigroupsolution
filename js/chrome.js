@@ -58,6 +58,7 @@ const NAV = [
   {
     label: 'Xisaabtanka',
     items: [
+      { href: 'horumarka.html', icon: 'chart', title: 'Horumarka', blurb: 'Waxa la qabtay, socda iyo soo socda — khariidad iyo jadwal' },
       { href: 'ololeyaasha.html', icon: 'money', title: 'Lacagta & Ololeyaasha', blurb: 'Inta la ururiyay iyo meesha loo geliyay' },
       { href: 'xisaabtanka.html', icon: 'check', title: 'Sida aan u xisaabtanno', blurb: 'Yaa ansixiya, sidee zakada loo kala saaro' },
       { href: 'xisaabtanka.html#shaqada', icon: 'chart', title: 'Shaqada la dhammeeyay', blurb: 'Caddayn sawir iyo taariikh leh' },
@@ -67,6 +68,7 @@ const NAV = [
     label: 'Wargelin',
     items: [
       { href: 'wararka.html', icon: 'news', title: 'Wararka', blurb: 'Waxa ugu dambeeyay ee dhacay' },
+      { href: 'munaasabado.html', icon: 'people', title: 'Munaasabadaha', blurb: 'Kulamo, tababarro iyo xaflado — sheeg inaad imanayso' },
       { href: 'wararka.html#ogeysiis', icon: 'book', title: 'Ogeysiisyo', blurb: 'Kulamo, munaasabado iyo digniino' },
       { href: 'casuumadda-caaqillada.html', icon: 'mail', title: 'Casuumadda Caaqillada', blurb: 'U dir casuumad kulan' },
     ],
@@ -130,11 +132,12 @@ function header() {
   <header class="sh" id="siteHeader">
     <div class="sh-in">
       <a class="sh-brand" href="index.html" aria-label="Fiqi Group">
-        <img src="assets/img/mark-wide.png" alt="" width="65" height="40">
+        <img src="assets/img/mark-wide-240.webp" alt="" width="65" height="40">
         <span><b>Fiqi <em>Group</em></b><span>Garasho Dhaqan iyo Guri Nabaddeed</span></span>
       </a>
       <nav class="sh-nav" aria-label="Habaynta guud">${groups}</nav>
       <div class="sh-act">
+        <button class="sh-country" type="button" data-country-btn hidden></button>
         <a class="sh-btn sh-ghost" href="soo-gal.html">Soo gal</a>
         <a class="sh-btn sh-cta" href="taageer.html">Deeq bixi</a>
       </div>
@@ -146,6 +149,7 @@ function header() {
   </header>
   <div class="sh-drawer" id="shDrawer" hidden>
     ${drawer}
+    <button class="sh-d-solo sh-d-country" type="button" data-country-btn="long" hidden></button>
     <div class="sh-d-act">
       <a class="sh-btn sh-cta" href="taageer.html">Deeq bixi</a>
       <a class="sh-btn sh-ghost" href="soo-gal.html">Soo gal portalka</a>
@@ -163,7 +167,7 @@ function footer() {
       <div class="sf-top">
         <div class="sf-brand-cell">
           <a class="sf-brand" href="index.html">
-            <img src="assets/img/mark-wide.png" alt="" width="68" height="42">
+            <img src="assets/img/mark-wide-240.webp" alt="" width="68" height="42">
             <span><b>Fiqi <em>Group</em></b><span>Garasho Dhaqan iyo Guri Nabaddeed</span></span>
           </a>
           <p class="sf-blurb">
@@ -179,7 +183,7 @@ function footer() {
         </div>
 
         <div class="sf-col">
-          <h5>Ururka</h5>
+          <h2>Ururka</h2>
           <a href="annaga.html">Annaga</a>
           <a href="annaga.html#habkayaga">Habkayaga</a>
           <a href="annaga.html#caaqilada">Caaqilada &amp; Guddiga</a>
@@ -188,7 +192,7 @@ function footer() {
         </div>
 
         <div class="sf-col">
-          <h5>Shaqada</h5>
+          <h2>Shaqada</h2>
           <a href="barnaamijyada.html">Barnaamijyada</a>
           <a href="barnaamijyada.html#nabad">Nabad &amp; Wadatashi</a>
           <a href="diiwaanka-ceelasha.html">Diiwaanka Ceelasha</a>
@@ -198,9 +202,10 @@ function footer() {
         </div>
 
         <div class="sf-col">
-          <h5>Nala soo xiriir</h5>
+          <h2>Nala soo xiriir</h2>
           <div class="sf-contact">
-            <div>${svg('<path d="M10 17.5s-5.5-4.2-5.5-9a5.5 5.5 0 0 1 11 0c0 4.8-5.5 9-5.5 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="8.4" r="2.1" stroke="currentColor" stroke-width="1.5"/>')}<span>Buurtinle, Gobolka Nugaal,<br>Soomaaliya</span></div>
+            <div>${svg('<path d="M10 17.5s-5.5-4.2-5.5-9a5.5 5.5 0 0 1 11 0c0 4.8-5.5 9-5.5 9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="8.4" r="2.1" stroke="currentColor" stroke-width="1.5"/>')}<span data-org-text="address">Buurtinle, Gobolka Nugaal, Soomaaliya</span></div>
+            <div data-org-row="contact_name" hidden>${svg(ICON.people)}<span data-org-text="contact_name"></span></div>
             <div>${svg('<path d="M4.5 4.5h2.6l1.3 3.4-1.7 1.3a10 10 0 0 0 4.6 4.6l1.3-1.7 3.4 1.3v2.6a.9.9 0 0 1-.9.9A13 13 0 0 1 3.6 5.4a.9.9 0 0 1 .9-.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>')}<a href="tel:+252907796952" data-org-tel="phone">+252 90 779 6952</a></div>
             <div data-org-row="email" hidden>${svg(ICON.mail)}<a href="#" data-org-mail="email"></a></div>
           </div>

@@ -99,9 +99,12 @@ export const btn = (label, kind = 'sec', on, extra = {}) =>
 export const tag = (text, kind = 'mute') => h('span', { class: `tag t-${kind}`, text });
 
 export function fld(label, control, hint) {
-  if (!control.id) control.id = 'f' + Math.random().toString(36).slice(2, 9);
+  // the label names the field itself, also when the field sits inside a wrapper (a file picker with its preview)
+  const target = /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName) ? control
+    : control.querySelector?.('input:not([type=hidden]), select, textarea') || control;
+  if (!target.id) target.id = 'f' + Math.random().toString(36).slice(2, 9);
   return h('div', { class: 'fld' },
-    h('label', { for: control.id, text: label }),
+    h('label', { for: target.id, text: label }),
     control,
     hint ? h('span', { class: 'hint', text: hint }) : null);
 }
@@ -208,7 +211,10 @@ export function dbMessage(error) {
   if (m.includes('Qofka kharashka diiwaan geliyay')) return 'Qofka kharashka diiwaan geliyay ma ansixin karo isagu — waa inuu ansixiyo xubin guddi kale.';
   if (m.includes('Doorka iyo xaaladda')) return 'Doorarka iyo xaaladda akoonnada waxaa bedeli kara maamulaha oo keliya.';
   if (m.includes('expenses_zakat_category_required')) return 'Kharashka zakada waa inuu sheego qaybta zakada ee uu ku baxayo; kharash aan zakada ahayn ma yeelan karo qayb zakada.';
-  if (m.includes('row-level security') || m.includes('42501')) return 'Ogolaanshahaagu kuma filna hawshan. Maamulayaasha iyo xisaabiyayaasha waa inay ku jiraan xaqiijinta labaad (2FA) — dib u soo gal adigoo isticmaalaya koodka.';
+  // Country branches: the database's own Somali sentences, and its branch rule.
+  if (/laan kale|laantaada|maamulaha guud|dal kale looma|laan kale looma|maamulaha keliya ee guud/.test(m)) return m;
+  if (m.includes('"branch scope') || m.includes('"head office')) return 'Tani waxay ka tirsan tahay laan (dal) kale ama xafiiska dhexe. Waxaad maamuli kartaa xogta laantaada oo keliya.';
+  if (m.includes('row-level security') || m.includes('42501')) return 'Ogolaanshahaagu kuma filna hawshan. Maamulayaasha, xisaabiyayaasha iyo guddigu waa inay ku jiraan xaqiijinta labaad (2FA) — dib u soo gal adigoo isticmaalaya koodka.';
   if (m.includes('duplicate key') && m.includes('slug')) return 'Sumaddan olole kale ayaa haysta. Dooro mid kale.';
   if (m.includes('duplicate key') && m.includes('user_invites')) return 'Iimaylkan horay ayaa loo casuumay.';
   if (m.includes('user_invites_email_check')) return 'Iimaylku sax ma aha.';

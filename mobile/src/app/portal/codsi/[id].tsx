@@ -12,6 +12,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Radius } from '@/constants/theme';
 import { useLoad } from '@/lib/api';
 import { SITE } from '@/lib/config';
+import { dialOf, useCountry } from '@/lib/country';
 import { ago, intlPhone, money, soDate } from '@/lib/format';
 import { can, useSession } from '@/lib/session';
 import { CASE_STATUS, loadCase, needName } from '@/lib/staff';
@@ -28,6 +29,7 @@ export default function CaseScreen() {
   const t = useTheme();
   const toast = useToast();
   const { profile } = useSession();
+  const { countries } = useCountry();
   const { data, loading, refresh } = useLoad(() => loadCase(String(id)), [id]);
   const [note, setNote] = useState('');
   const [given, setGiven] = useState('');
@@ -41,8 +43,10 @@ export default function CaseScreen() {
   if (!data?.c) return <Screen top><Empty icon="inbox" title="Codsigan lama helin" /></Screen>;
   const c = data.c;
   const [lbl, tone] = CASE_STATUS[c.status] || [c.status, 'mute'];
-  const tel = `tel:+${intlPhone(c.phone)}`;
-  const wa = (text: string) => `https://wa.me/${intlPhone(c.phone)}?text=${encodeURIComponent(text)}`;
+  // A local number gets the dialling code of the country the request is from.
+  const dial = dialOf(c.country, countries);
+  const tel = `tel:+${intlPhone(c.phone, dial)}`;
+  const wa = (text: string) => `https://wa.me/${intlPhone(c.phone, dial)}?text=${encodeURIComponent(text)}`;
 
   const save = async (key: string, patch: Record<string, unknown>, msg: string) => {
     setBusy(key); setErr(null);
@@ -146,7 +150,7 @@ export default function CaseScreen() {
           <Segmented options={[['wac', 'Wicitaan'], ['booqasho', 'Booqasho'], ['qoraal', 'Qoraal']]} value={nk} onChange={setNk} />
           <Field label="Qoraal cusub" multiline value={nb} onChangeText={setNb} placeholder="Tusaale: Waan wacay — warqadda dhakhtarka waa la helay" style={{ minHeight: 90 }} />
           <Button title="Ku dar" icon="plus" small loading={busy === 'note'} onPress={addNote} />
-          <Txt v="small">Qoraallada lama bedeli karo — taariikhda kiisku waa mid la isku halleyn karo.</Txt>
+          <Txt v="small">Qoraallada lama beddeli karo — taariikhda kiisku waa mid la isku halleyn karo.</Txt>
         </View>
       </View>
     </Screen>

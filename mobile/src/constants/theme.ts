@@ -21,7 +21,7 @@ const light = {
   line2: '#DEDEE2',
   ink: '#0A0A0B',
   ink2: '#3F3F46',
-  muted: '#71717A',
+  muted: '#63636B',     // 5.4:1 on surface2, 5.9:1 on white (WCAG AA)
   pri: '#0A0A0B',        // primary action: black
   pri2: '#0A0A0B',       // emphasis text
   priBright: '#0A0A0B',  // progress fill

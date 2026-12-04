@@ -22,13 +22,13 @@ const orgName = () => store.settings?.org_name || 'Fiqi Group';
 function drawer(v, ctx) {
   const status = sel(Object.entries(VOL_STATUS).map(([k, [l]]) => [k, l]), v.status);
   const note = ta({ rows: 4, maxlength: 1000, value: v.staff_note || '', placeholder: 'Tusaale: Waan wacay 12 Nof — wuxuu diyaar u yahay qaybinta raashinka Sabtiyada' });
-  const wa = `https://wa.me/${intlPhone(v.phone)}?text=${encodeURIComponent(`Asc ${v.full_name}, waxaa ku soo wacaya ${orgName()} — mahadsanid inaad isu diiwaan gelisay mutadawac.`)}`;
+  const wa = `https://wa.me/${intlPhone(v.phone, v.country)}?text=${encodeURIComponent(`Asc ${v.full_name}, waxaa ku soo wacaya ${orgName()} — mahadsanid inaad isu diiwaan gelisay mutadawac.`)}`;
   openDrawer({
     title: v.full_name, sub: `Isdiiwaan geliyay ${soDate(v.created_at)} · ${ago(v.created_at)}`, icon: 'people', submit: 'Kaydi',
     body: h('div', { style: 'display:grid;gap:18px' },
       group('Mutadawaca', null,
         h('dl', { class: 'case-dl' },
-          h('dt', { text: 'Taleefan' }), h('dd', {}, h('a', { href: `tel:+${intlPhone(v.phone)}`, text: v.phone })),
+          h('dt', { text: 'Taleefan' }), h('dd', {}, h('a', { href: `tel:+${intlPhone(v.phone, v.country)}`, text: v.phone })),
           v.email ? h('dt', { text: 'Iimayl' }) : null, v.email ? h('dd', {}, h('a', { href: `mailto:${v.email}`, text: v.email })) : null,
           h('dt', { text: 'Goobta' }), h('dd', { text: v.area || '—' }),
           h('dt', { text: 'Xirfadaha' }), h('dd', {}, (v.skills || []).map((s) => tag(s, 'mute'))),
@@ -36,7 +36,7 @@ function drawer(v, ctx) {
           v.note ? h('dt', { text: 'Qoraalkiisa' }) : null, v.note ? h('dd', { class: 'case-text', text: v.note }) : null,
           v.handled_by ? h('dt', { text: 'Waxaa la hadlay' }) : null, v.handled_by ? h('dd', { text: personName(v.handled_by) }) : null),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
-          h('a', { class: 'b b-pri b-sm', href: `tel:+${intlPhone(v.phone)}` }, icon('phone', 14), 'Wac'),
+          h('a', { class: 'b b-pri b-sm', href: `tel:+${intlPhone(v.phone, v.country)}` }, icon('phone', 14), 'Wac'),
           h('a', { class: 'b b-sec b-sm', href: wa, target: '_blank', rel: 'noopener' }, icon('send', 14), 'WhatsApp'))),
       group('Natiijada', 'Qor waxa laga wada hadlay si qof kasta oo guddiga ka mid ah u ogaado',
         fld('Xaaladda', status), fld('Qoraalka shaqaalaha', note))),

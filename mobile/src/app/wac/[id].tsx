@@ -19,6 +19,7 @@ import { can, useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { Icon, type IconName } from '@/ui/icon';
 import { tap } from '@/ui/kit';
+import { tr } from '@/lib/i18n';
 
 const BG = '#0B2A1E';
 
@@ -69,7 +70,7 @@ export default function CallScreen() {
           setCall(c);
           if (!p.incoming) await join(c);
         }
-      } catch (e) { close((e as Error).message || 'Wicitaanka lama bilaabi karin.'); }
+      } catch (e) { close((e as Error).message || tr("Wicitaanka lama bilaabi karin.", "The call couldn’t start.")); }
     })();
   }, [available, me, p.id, p.thread, p.media, p.incoming, staff, join, close]);
 
@@ -98,8 +99,8 @@ export default function CallScreen() {
     if (!call) return;
     return watchCall(call.id, (row) => {
       setCall(row);
-      if (isOver(row.status) && !row.is_group) close(row.status === 'la diiday' ? 'Wicitaanka waa la diiday' : row.status === 'laga waayay' ? 'Lagama jawaabin' : 'Wicitaanku wuu dhammaaday');
-      if (ringing && row.status === 'socda' && row.answered_by && row.answered_by !== me) close('Qof kale ayaa qaatay.');
+      if (isOver(row.status) && !row.is_group) close(row.status === 'la diiday' ? tr("Wicitaanka waa la diiday", "Call declined") : row.status === 'laga waayay' ? tr("Lagama jawaabin", "No answer") : tr("Wicitaanku wuu dhammaaday", "Call ended"));
+      if (ringing && row.status === 'socda' && row.answered_by && row.answered_by !== me) close(tr("Qof kale ayaa qaatay.", "Someone else answered."));
     });
   }, [call?.id, ringing, me, close]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -122,7 +123,7 @@ export default function CallScreen() {
     if (!call) return;
     tap('medium');
     const row = await answerCall(call.id);
-    if (!row) { close('Qof kale ayaa qaatay, ama wicitaanku wuu dhammaaday.'); return; }
+    if (!row) { close(tr("Qof kale ayaa qaatay, ama wicitaanku wuu dhammaaday.", "Someone else answered, or the call ended.")); return; }
     setCall(row); setRinging(false);
     await join(row);
   };
@@ -165,7 +166,7 @@ export default function CallScreen() {
         </View>
         <Text style={{ fontWeight: '700', fontSize: 26, color: '#FFFFFF', textAlign: 'center' }}>{title || ' '}</Text>
         <Text style={{ fontWeight: '600', fontSize: 16, color: 'rgba(255,255,255,0.85)', textAlign: 'center' }}>
-          {available ? status : 'Wicitaannadu waxay u baahan yihiin nooca cusub ee app-ka Fiqi Group (Expo Go iyo website-ka kuma jiraan). Inta ka horreysa, qor fariin.'}
+          {available ? status : tr("Wicitaannadu waxay u baahan yihiin nooca cusub ee app-ka Fiqi Group (Expo Go iyo website-ka kuma jiraan). Inta ka horreysa, qor fariin.", "Calls need the latest Fiqi Group app (not Expo Go or the website). Until then, send a message.")}
         </Text>
       </View>
       <View style={{ paddingBottom: ins.bottom + 36, paddingHorizontal: 30 }}>

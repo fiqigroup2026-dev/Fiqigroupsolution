@@ -280,9 +280,11 @@
 
 body.nav-open { overflow: hidden; }
 
-/* Every page sits under the fixed header. */
-.has-chrome { padding-top: 74px; }
-@media (max-width: 420px) { .has-chrome { padding-top: 66px; } }
+/* Every page sits under the fixed header. The space is kept from the first paint (the header
+   itself arrives a moment later, from chrome.js): otherwise the whole page jumped down by the
+   header's height when it did (a layout shift on every page). */
+.has-chrome, body:has([data-site-header]) { padding-top: 74px; }
+@media (max-width: 420px) { .has-chrome, body:has([data-site-header]) { padding-top: 66px; } }
 
 /* ------------------------------------------------------------------ footer */
 
@@ -317,7 +319,9 @@ body.nav-open { overflow: hidden; }
 
 .sf-blurb { margin-top: 18px; font-size: 14.5px; line-height: 1.72; color: rgba(255,255,255,.72); max-width: 42ch; }
 
-.sf-col h5 {
+.sf-col h2 { /* a footer section title: h2 for the heading order, styled as a small label */
+  font-family: inherit;
+  line-height: 1.4;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: .12em;
@@ -407,7 +411,7 @@ body.nav-open { overflow: hidden; }
 .sh-brand:hover img { transform: translateY(-1px) scale(1.03); }
 .sh-brand > span { border-inline-start: 1px solid var(--line-2); padding-inline-start: 13px; }
 .sh-brand b { font-size: 20px; font-weight: 600; letter-spacing: -.015em; }
-.sh-brand b em { font-style: normal; font-weight: 500; color: var(--mint-500); }
+.sh-brand b em { font-style: normal; font-weight: 500; color: var(--mint-600); } /* 4.5:1 on the see-through header too */
 .sh-brand span span { font-size: 9.5px; letter-spacing: .12em; margin-top: 4px; }
 @media (max-width: 520px) {
   .sh-brand > span { border: 0; padding: 0; }
@@ -433,3 +437,64 @@ body.nav-open { overflow: hidden; }
 .sf-news-f button { font: inherit; font-weight: 700; font-size: 14.5px; padding: 0 18px; min-height: 46px; border-radius: 12px; border: 0; cursor: pointer; background: #e8c987; color: #1c3a30; }
 .sf-news-f button:hover { background: #f0d79f; }
 @media (max-width: 760px) { .sf-news { grid-template-columns: 1fr; padding: 18px; } }
+
+/* ------------------------------------------------------------ country
+   The visitor's country (js/country.js): a small button in the header and
+   the drawer, the "Dalkaaga" picker, and a one-time prompt on first visit. */
+.sh-country {
+  display: inline-flex; align-items: center; gap: 5px;
+  font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .03em;
+  color: var(--ink-2); background: var(--surface-2);
+  border: 1px solid var(--line-2); border-radius: 999px;
+  padding: 7px 11px 7px 9px; cursor: pointer;
+  transition: border-color .2s ease, color .2s ease;
+}
+.sh-country:hover { border-color: var(--mint-300); color: var(--mint); }
+.sh-country svg { color: var(--mint); }
+.sh-country[hidden], .sh-d-country[hidden] { display: none; }
+.sh-d-country { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); font: inherit; font-size: 16px; font-weight: 600; color: var(--ink); cursor: pointer; justify-content: flex-start; gap: 9px; }
+.sh-d-country svg { color: var(--mint); }
+
+.cn-dlg { border: 0; padding: 0; border-radius: var(--r-xl); width: min(520px, calc(100vw - 28px)); max-height: calc(100vh - 40px); box-shadow: var(--sh-lg); color: var(--ink); }
+.cn-dlg::backdrop { background: rgba(20, 43, 35, .45); }
+.cn-in { position: relative; padding: 28px 26px 24px; display: grid; gap: 12px; }
+.cn-in h2 { margin: 0; font-family: Spectral, Georgia, serif; font-size: 26px; line-height: 1.2; }
+.cn-lead { margin: 0; color: var(--ink-2); font-size: 15.5px; line-height: 1.55; }
+.cn-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.cn-gps { justify-content: center; padding: 12px 18px; font-size: 15px; cursor: pointer; border: 0; }
+.cn-gps:disabled { opacity: .7; cursor: progress; }
+.cn-status { margin: 0; min-height: 1.2em; font-size: 14px; font-weight: 600; color: var(--mint); }
+.cn-status:empty { display: none; }
+.cn-x { position: absolute; top: 12px; inset-inline-end: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--surface-3); color: var(--ink-2); font-size: 22px; line-height: 1; cursor: pointer; }
+.cn-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; max-height: 46vh; overflow: auto; padding: 2px; margin-top: 4px; }
+.cn-opt { display: flex; align-items: center; gap: 10px; text-align: start; font: inherit; padding: 9px 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); cursor: pointer; color: var(--ink); }
+.cn-opt:hover { border-color: var(--mint-300); background: var(--mint-tint); }
+.cn-opt.is-on { border-color: var(--mint); background: var(--mint-soft); }
+.cn-opt b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.25; }
+.cn-opt small { display: block; font-size: 12px; color: var(--muted); }
+.cn-code { flex: none; width: 34px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: var(--surface-3); color: var(--mint-700); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+
+.cn-ask {
+  position: fixed; z-index: 60; inset-inline: 16px; bottom: 16px; margin-inline: auto; max-width: 760px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 16px 14px 18px; border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--line-2); box-shadow: var(--sh-lg);
+  animation: cn-in .35s ease both;
+}
+@keyframes cn-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .cn-ask { animation: none; } }
+.cn-ask-t { flex: 1 1 260px; display: grid; gap: 2px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.cn-ask-t b { color: var(--ink); font-size: 15px; }
+.cn-ask-s { color: var(--mint); font-weight: 600; }
+.cn-ask-s:empty { display: none; }
+.cn-ask-a { display: flex; align-items: center; gap: 8px; }
+.cn-ask-a .sh-btn { cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
+.cn-ask .cn-x { position: static; flex: none; }
+@media (max-width: 560px) {
+  .cn-ask { inset-inline: 10px; bottom: 10px; }
+  .cn-ask-a { width: 100%; }
+  .cn-ask-a .sh-btn { flex: 1; justify-content: center; }
+}
+
+.cn-where { margin: -6px auto 18px; max-width: 640px; text-align: center; font-size: 14.5px; font-weight: 600; color: var(--mint); }
+.cn-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--mint-700); background: var(--mint-soft); border-radius: 999px; padding: 2px 9px; }

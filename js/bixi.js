@@ -8,6 +8,11 @@
  * writes the contribution. The public totals then include it like any other.
  *
  * Shown only when an administrator has switched online payments on.
+ *
+ * Card / Apple Pay / Google Pay (when card payments are on): the same form,
+ * without the phone — once or every month; kaar-bixi gives a Stripe checkout
+ * link and the browser goes there (kaar.html brings the donor back with the
+ * receipt). The card is never typed into this site.
  */
 import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
@@ -23,7 +28,11 @@ const POLL_MS = 4000;
 const GIVE_UP_MS = 3 * 60_000;
 
 const el = (tag, props = {}, ...kids) => {
-  const n = Object.assign(document.createElement(tag), props);
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (/^(aria|data)-/.test(k)) { if (v != null && v !== false) n.setAttribute(k, String(v)); } // attributes, not properties
+    else n[k] = v;
+  }
   for (const k of kids.flat()) if (k != null) n.append(k);
   return n;
 };
@@ -86,6 +95,9 @@ export function openGive(c, opts = {}) {
     fund: funds.some(([k]) => k === opts.fund) ? opts.fund : 'Guud',
     name: '', anon: false, phone: '',
     ded: false, dedKind: 'xus', dedName: '',
+    // mobile money first in Somalia; card first elsewhere (opts.preferCard)
+    method: opts.online === false || (opts.card && opts.preferCard) ? 'kaar' : 'mobile',
+    monthly: false, email: '',
   };
 
   /* ------------------------------------------------------------ form */
@@ -139,25 +151,42 @@ export function openGive(c, opts = {}) {
       impactOut.textContent = what ? `${money(state.amount, 'USD')} — ${what}` : '';
       const ok = state.amount >= 1 && state.amount <= 2000;
       amountOut.textContent = ok ? money(state.amount, 'USD') : '—';
-      submit.textContent = ok ? `Bixi ${money(state.amount, 'USD')}` : 'Dooro qiime';
+      submit.textContent = ok ? `Bixi ${money(state.amount, 'USD')}${state.method === 'kaar' && state.monthly ? ' bil walba' : ''}` : 'Dooro qiime';
       submit.disabled = !ok;
     }
+
+    const card = state.method === 'kaar';
+    const methods = opts.card && opts.online !== false ? el('div', { className: 'gv-funds', role: 'radiogroup', 'aria-label': 'Habka lacag-bixinta', style: 'margin-bottom:4px' },
+      [['mobile', 'Lacag mobile', 'EVC Plus, Zaad, Sahal'], ['kaar', 'Kaar · Apple/Google Pay', 'Mar keliya ama bil walba']].map(([k, l, h]) => {
+        const r = el('input', { type: 'radio', name: 'gv-method', value: k, checked: state.method === k, onchange: () => { state.method = k; show(form()); } });
+        return el('label', { className: 'gv-fund' }, r, el('span', {}, el('b', { textContent: l }), el('small', { textContent: h })));
+      })) : null;
+    const email = el('input', { type: 'email', autocomplete: 'email', maxLength: 200, value: state.email, placeholder: 'magac@tusaale.com', oninput: (e) => { state.email = e.target.value; } });
+    const monthly = el('input', { type: 'checkbox', checked: state.monthly, onchange: (e) => { state.monthly = e.target.checked; sync(); } });
 
     const f = el('form', { className: 'gv-form', noValidate: true },
       el('p', { className: 'gv-kick', textContent: 'Tabaruc online' }),
       el('h2', { id: 'gv-title', textContent: c.title }),
+      methods,
       el('fieldset', {}, el('legend', { textContent: 'Qiimaha (USD)' }), el('div', { className: 'gv-chips' }, chips, custom), impactOut),
       el('fieldset', {}, el('legend', { textContent: 'Sanduuqa' }), fundRow),
+      card ? el('label', { className: 'gv-check' }, monthly, el('span', { textContent: 'Bil walba si toos ah — waad joojin kartaa goor walba' })) : null,
       el('div', { className: 'gv-grid' },
         el('label', { className: 'gv-field' }, el('span', { textContent: 'Magaca' }), name),
-        el('label', { className: 'gv-field' }, el('span', { textContent: 'Lambarka telefoonka' }),
-          el('div', { className: 'gv-tel' }, el('i', { textContent: '+252' }), phone), walletHint)),
+        card ? el('label', { className: 'gv-field' }, el('span', { textContent: 'Iimaylka (rasiidka Stripe · ikhtiyaari)' }), email)
+          : el('label', { className: 'gv-field' }, el('span', { textContent: 'Lambarka telefoonka' }),
+            el('div', { className: 'gv-tel' }, el('i', { textContent: '+252' }), phone), walletHint)),
       el('label', { className: 'gv-check' }, anon, el('span', { textContent: 'Ha muujin magacayga bogga dadweynaha' })),
       el('label', { className: 'gv-check' }, ded, el('span', { textContent: 'U bixi magaca qof kale (xus ama sharaf)' })),
       dedBox,
       err,
       submit,
-      el('p', { className: 'gv-fine' },
+      card ? el('p', { className: 'gv-fine' },
+        document.createTextNode('Waxaad u gudbaysaa bogga lacag-bixinta Stripe — '),
+        el('b', { textContent: 'kaarkaaga Fiqi Group ma arko.' }),
+        document.createTextNode(' Apple Pay iyo Google Pay way ka muuqdaan haddii qalabkaagu leeyahay.'),
+        opts.cardNote ? document.createTextNode(' ' + opts.cardNote) : null)
+      : el('p', { className: 'gv-fine' },
         document.createTextNode('Telefoonkaaga ayaa lagu weydiin doonaa PIN-ka. Lacagta waxaa qaada WaafiPay — '),
         el('b', { textContent: 'Fiqi Group ma arko PIN-kaaga.' }),
         opts.note ? document.createTextNode(' ' + opts.note) : null));
@@ -166,8 +195,14 @@ export function openGive(c, opts = {}) {
       e.preventDefault();
       const d = normalizePhone(phone.value);
       const nm = name.value.trim();
-      if (!(state.amount >= 1 && state.amount <= 2000)) return show(form('Lacagtu waa inay u dhaxaysaa $1 iyo $2,000.'));
+      if (!(state.amount >= 1 && state.amount <= 2000)) return show(form('Lacagtu waa inay u dhexeyso $1 iyo $2,000.'));
       if (Math.round(state.amount * 100) / 100 !== state.amount) return show(form('Isticmaal ugu badnaan laba jajab tobanle.'));
+      if (state.method === 'kaar') {
+        if (nm.length < 2 && !state.anon) return show(form('Geli magacaaga, ama dooro in aan magacaaga la muujin.'));
+        if (state.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.email.trim())) return show(form('Iimaylku sax ma aha.'));
+        if (state.ded && state.dedName.trim().length < 2) return show(form('Geli magaca qofka aad u bixinayso.'));
+        return payCard(nm);
+      }
       if (!d) return show(form('Lambarka telefoonku sax ma aha. Tusaale: 61 512 3456'));
       if (nm.length < 2 && !state.anon) return show(form('Geli magacaaga, ama dooro in aan magacaaga la muujin.'));
       if (state.ded && state.dedName.trim().length < 2) return show(form('Geli magaca qofka aad u bixinayso.'));
@@ -176,6 +211,23 @@ export function openGive(c, opts = {}) {
 
     sync();
     return f;
+  }
+
+  /* ------------------------------------------------------------ card */
+  async function payCard(nm) {
+    show(el('div', { className: 'gv-wait', 'aria-live': 'polite' }, el('h2', { id: 'gv-title', textContent: 'Waxaa la furayaa bogga lacag-bixinta…' }),
+      el('p', { className: 'gv-fine', textContent: 'Stripe — kaar, Apple Pay ama Google Pay.' })));
+    const { data, error } = await supabase.functions.invoke('kaar-bixi', { body: {
+      action: 'start', campaign_id: c.campaign_id, amount: state.amount, fund: state.fund, donor_name: nm, is_anonymous: state.anon,
+      email: state.email.trim() || null, cadence: state.monthly ? 'monthly' : 'once', fundraiser: opts.fundraiser || null,
+      dedication_kind: state.ded ? state.dedKind : null, dedication_name: state.ded ? state.dedName.trim() : null,
+    } });
+    if (error || !data?.url) {
+      let msg = '';
+      try { msg = (await error?.context?.json())?.error || ''; } catch { /* not JSON */ }
+      return show(form(msg || 'Bogga lacag-bixinta lama furi karin. Isku day mar kale.'));
+    }
+    location.href = data.url;
   }
 
   /* --------------------------------------------------------- waiting */

@@ -13,7 +13,7 @@ import { useDesk } from '@/lib/desk';
 import { ago, moneyCompact, moneyShort } from '@/lib/format';
 import { MONTHS_SO } from '@/lib/member';
 import { useSession } from '@/lib/session';
-import { Card, Empty, Skeleton, Txt, useTheme } from '@/ui/kit';
+import { Button, Card, Empty, Skeleton, Txt, useTheme } from '@/ui/kit';
 
 export default function Dashboard() {
   const t = useTheme();
@@ -42,6 +42,10 @@ export default function Dashboard() {
         )}
       </StaffHeader>
     }>
+      {role === 'maamule' || role === 'xisaabiye' ? (
+        <Button title="Qor war — sawirro ama muuqaal" icon="image" kind="secondary" onPress={() => router.push('/portal/war')} />
+      ) : null}
+
       <View style={{ gap: 10 }}>
         <Txt v="eyebrow">Waxa kuu sugaya</Txt>
         {approver && desk?.expenses.filter((e) => e.recorded_by !== profile!.id).length
@@ -76,7 +80,7 @@ export default function Dashboard() {
 
       {desk?.campaigns.filter((c) => c.status === 'furan').length ? (
         <View style={{ gap: 10 }}>
-          <Txt v="eyebrow">Ololayaasha furan</Txt>
+          <Txt v="eyebrow">Ololeyaasha furan</Txt>
           {desk.campaigns.filter((c) => c.status === 'furan').slice(0, 4).map((c) => {
             const pct = c.goal_amount ? Math.min(100, (Number(c.total_raised) / Number(c.goal_amount)) * 100) : 0;
             return (

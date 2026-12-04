@@ -29,7 +29,7 @@ export function PillTabBar({ state, emitter, navigateToTab, tabs }: BarProps & {
           if (!def) return null;
           const focused = state.index === i;
           return (
-            <Pressable key={route.key} accessibilityRole="tab" accessibilityState={{ selected: focused }}
+            <Pressable key={route.key} accessibilityRole="tab" aria-selected={focused}
               accessibilityLabel={def.badge ? `${def.title}, ${def.badge} cusub` : def.title}
               onPress={() => {
                 const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

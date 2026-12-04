@@ -1,4 +1,5 @@
 /** Money, dates and names — formatted the way the website formats them. */
+import { currentLang, fmtAgo, fmtDate } from './i18n';
 
 export const money = (n: number | string | null | undefined, cur = 'USD') => {
   const v = Number(n || 0);
@@ -23,12 +24,14 @@ export const moneyCompact = (n: number | string | null | undefined, cur = 'USD')
 
 export const soDate = (iso?: string | null) => {
   if (!iso) return '—';
+  if (currentLang() === 'en') return fmtDate(iso, 'en');
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
 
 export const ago = (iso?: string | null) => {
   if (!iso) return '';
+  if (currentLang() === 'en') return fmtAgo(iso, 'en');
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (s < 60) return 'Hadda';
   if (s < 3600) return `${Math.floor(s / 60)} daqiiqo ka hor`;
@@ -45,12 +48,23 @@ export const initials = (name?: string | null) =>
 export const digits = (s: string) => String(s || '').replace(/\D/g, '');
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim());
 
-/** International digits for tel: and wa.me — local Somali numbers get 252. */
-export const intlPhone = (phone?: string | null) => {
-  let d = digits(phone || '').replace(/^00/, '');
-  if (d.startsWith('252')) return d;
-  if (d.length === 10 && d.startsWith('0')) d = d.slice(1);
-  return d.length === 9 && /^[1-9]/.test(d) ? `252${d}` : d;
+/**
+ * International digits for tel: and wa.me. A number written with + or 00 is
+ * kept; a local one gets its country's dialling code (Somalia's 252 unless
+ * another is given — see dialOf in lib/country).
+ */
+export const intlPhone = (phone?: string | null, dial = '252') => {
+  const raw = String(phone || '').trim();
+  let d = digits(raw);
+  if (raw.startsWith('+')) return d;
+  if (d.startsWith('00')) return d.slice(2);
+  if (dial === '252') {
+    if (d.startsWith('252')) return d;
+    if (d.length === 10 && d.startsWith('0')) d = d.slice(1);
+    return d.length === 9 && /^[1-9]/.test(d) ? `252${d}` : d;
+  }
+  if (d.startsWith(dial) && d.length > dial.length + 6) return d;
+  return d ? dial + d.replace(/^0/, '') : d;
 };
 
 export const today = () => new Date().toISOString().slice(0, 10);

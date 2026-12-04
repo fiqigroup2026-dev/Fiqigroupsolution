@@ -21,11 +21,24 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Fiqi Group — Garasho Dhaqan iyo Guri Nabaddeed">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" as="image" href="assets/img/hero.webp">
+<link rel="preload" as="image" href="assets/img/hero-920.webp" imagesrcset="assets/img/hero-480.webp 480w, assets/img/hero-920.webp 920w" imagesizes="(max-width: 1020px) 92vw, 560px" fetchpriority="high">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/chrome.css">
 <link rel="stylesheet" href="css/pages.css">
 <link rel="stylesheet" href="css/home.css">
+<style>
+  .hm-prog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 900px) { .hm-prog { grid-template-columns: repeat(2, 1fr); } }
+  .hm-prog-c { display: grid; gap: 6px; padding: 20px; border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--ink); transition: transform .18s ease, box-shadow .18s ease; }
+  .hm-prog-c:hover { transform: translateY(-2px); box-shadow: var(--sh-md); }
+  .hm-prog-c small { color: var(--muted); font-size: 13.5px; }
+  .hm-prog-c b { font-family: Spectral, Georgia, serif; font-size: clamp(34px, 4vw, 46px); line-height: 1; font-variant-numeric: tabular-nums; }
+  .hm-prog-c span { color: var(--muted); font-size: 13.5px; }
+  .hm-bars { display: flex; align-items: flex-end; gap: 4px; height: 52px; }
+  .hm-bars i { flex: 1; background: var(--mint-300); border-radius: 3px 3px 1px 1px; min-height: 3px; }
+  .hm-bars i:last-child { background: var(--mint); }
+  @media (prefers-reduced-motion: reduce) { .hm-prog-c { transition: none; } .hm-prog-c:hover { transform: none; } }
+</style>
 </head>
 <body>
 
@@ -59,7 +72,7 @@
     </div>
 
     <div class="hm-visual">
-      <div class="hm-photo"><img src="assets/img/hero.webp" alt="Odayaal iyo culimo ku fadhiya kulan wadatashi" width="920" height="690" fetchpriority="high"></div>
+      <div class="hm-photo"><img src="assets/img/hero-920.webp" srcset="assets/img/hero-480.webp 480w, assets/img/hero-920.webp 920w" sizes="(max-width: 1020px) 92vw, 560px" alt="Odayaal iyo culimo ku fadhiya kulan wadatashi" width="920" height="690" fetchpriority="high"></div>
       <div class="hm-quote">“Nabadi waxay ka bilaabataa garasho — geedka hoostiisa.”</div>
       <aside class="hm-ledger" aria-live="polite" aria-label="Diiwaanka tooska ah ee lacagta">
         <div class="hm-ledger-h"><b>Diiwaanka lacagta</b><span class="hm-live"><i></i>Toos</span></div>
@@ -132,7 +145,7 @@
       <li><a class="hm-row" href="barnaamijyada.html#nabad">
         <span class="hm-row-n">01</span>
         <span><h3>Xallinta khilaafaadka</h3><p>Wadatashi iyo heshiis lagu gaaro xeerka iyo xikmadda odayaasha — dhegaysi, xaqiiqo, heshiis iyo raac-dambeed.</p></span>
-        <span class="hm-row-img"><img src="assets/img/story.webp" alt="" loading="lazy"></span>
+        <span class="hm-row-img"><img src="assets/img/story-676.webp" alt="" loading="lazy"></span>
         <span class="hm-row-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </a></li>
       <li><a class="hm-row" href="barnaamijyada.html">
@@ -144,16 +157,36 @@
       <li><a class="hm-row" href="barnaamijyada.html#dhallinyaro">
         <span class="hm-row-n">03</span>
         <span><h3>Dhallinyarada &amp; haweenka</h3><p>Tababar xirfadeed, hoggaamin iyo xuquuqda haweenka — si jiilka soo socdaa u noqdo jiil nabadeed.</p></span>
-        <span class="hm-row-img"><img src="assets/img/web/tababar-xuquuqda-haweenka.jpg" alt="" loading="lazy"><em>Sawir tusaale · AMISOM, CC0</em></span>
+        <span class="hm-row-img"><img src="assets/img/web/tababar-xuquuqda-haweenka-1050.webp" alt="" loading="lazy"><em>Sawir tusaale · AMISOM, CC0</em></span>
         <span class="hm-row-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </a></li>
       <li><a class="hm-row" href="diiwaanka-ceelasha.html">
         <span class="hm-row-n">04</span>
         <span><h3>Biyaha</h3><p>Ceelal, berkado iyo ilo biyood oo la diiwaan geliyay — si loo ogaado halka biyo laga helo iyo waxa dayactir u baahan.</p></span>
-        <span class="hm-row-img"><img src="assets/img/web/ceel-garbahaarey.jpg" alt="" loading="lazy"><em>Sawir tusaale · AMISOM, CC0</em></span>
+        <span class="hm-row-img"><img src="assets/img/web/ceel-garbahaarey-1050.webp" alt="" loading="lazy"><em>Sawir tusaale · AMISOM, CC0</em></span>
         <span class="hm-row-go" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </a></li>
     </ol>
+  </div>
+</section>
+
+<!-- ========================================================= PROGRESS -->
+<section class="hm-sec hm-progress" aria-labelledby="hmProgH">
+  <div class="hm-wrap">
+    <div class="hm-head">
+      <div>
+        <span class="hm-kick"><b>03</b> Horumarka</span>
+        <h2 id="hmProgH">Waxa la qabtay, waxa socda<br>iyo waxa soo socda</h2>
+      </div>
+      <a class="hm-head-link" href="horumarka.html">Eeg horumarka oo dhan
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+    <div class="hm-prog" id="hmProg" aria-live="polite">
+      <a class="hm-prog-c" href="horumarka.html"><small>La dhammeeyay</small><b id="hmDone">—</b><span id="hmDoneS">mashaariic caddayn leh</span></a>
+      <a class="hm-prog-c" href="horumarka.html"><small>Socda hadda</small><b id="hmNow">—</b><span id="hmNowS">mashaariic furan</span></a>
+      <a class="hm-prog-c" href="horumarka.html"><small>Soo socda</small><b id="hmNext">—</b><span id="hmNextS">mashaariic la qorsheeyay</span></a>
+      <a class="hm-prog-c hm-prog-chart" href="horumarka.html"><small>Lacagta bil kasta</small><div id="hmBars" class="hm-bars" aria-hidden="true"></div><span id="hmBarsS">12-kii bilood ee u dambeeyay</span></a>
+    </div>
   </div>
 </section>
 
@@ -162,7 +195,7 @@
   <div class="hm-wrap">
     <div class="hm-head">
       <div>
-        <span class="hm-kick"><b>03</b> Ololeyaasha</span>
+        <span class="hm-kick"><b>04</b> Ololeyaasha</span>
         <h2>Mashaariicda hadda<br>la taageerayo</h2>
       </div>
       <a class="hm-head-link" href="ololeyaasha.html">Dhammaan ololeyaasha
@@ -215,7 +248,7 @@
   <div class="hm-wrap hm-voice-grid">
     <div class="hm-voice-img"><img src="assets/img/about.webp" alt="Caaqilada iyo culimada Fiqi Group oo wada taagan" loading="lazy"></div>
     <div>
-      <span class="hm-kick"><b>04</b> Halku-dheggayaga</span>
+      <span class="hm-kick"><b>05</b> Halku-dheggayaga</span>
       <blockquote style="margin-top:18px">
         <p>Nabadi waxay ka bilaabataa garasho — geedka hoostiisa.</p>
         <footer>— Fiqi Group</footer>
@@ -236,7 +269,7 @@
 <section class="hm-sec hm-water">
   <div class="hm-wrap hm-water-grid">
     <div>
-      <span class="hm-kick"><b>05</b> Biyaha</span>
+      <span class="hm-kick"><b>06</b> Biyaha</span>
       <h2 style="font-family:Spectral,Georgia,serif;font-size:clamp(30px,3.6vw,48px);line-height:1.06;letter-spacing:-.02em;margin-top:16px;font-weight:600">Diiwaanka Ceelasha</h2>
       <p style="font-size:16.5px;line-height:1.7;color:var(--hm-ink2);margin-top:16px;max-width:52ch">
         Diiwaan furan oo ceelasha, berkadaha iyo ilaha biyaha ah — si bulshada,
@@ -251,7 +284,7 @@
       <div class="hm-ctas"><a class="hm-btn hm-btn-pri" href="diiwaanka-ceelasha.html">Fur diiwaanka</a></div>
     </div>
     <figure>
-      <img src="assets/img/web/ceel-garbahaarey.jpg" alt="Nin biyo ka dhaamanaya ceel" loading="lazy" width="1200" height="800">
+      <img src="assets/img/web/ceel-garbahaarey-1050.webp" alt="Nin biyo ka dhaamanaya ceel" loading="lazy" width="1200" height="800">
       <figcaption><b>Sawir tusaale ah.</b> Ceel ku yaal Garbahaarey, Gedo · AMISOM, CC0 — maaha ceel ka mid ah diiwaankan.</figcaption>
     </figure>
   </div>
@@ -262,7 +295,7 @@
   <div class="hm-wrap">
     <div class="hm-head">
       <div>
-        <span class="hm-kick"><b>06</b> Ka qayb qaado</span>
+        <span class="hm-kick"><b>07</b> Ka qayb qaado</span>
         <h2>Saddex siyood oo aad<br>nabadda ugu biiri karto</h2>
       </div>
       <p>Deeq, waqti ama cod — wax kasta oo aad bixiso waa la diiwaan geliyaa oo si cad ayaa loo muujiyaa.</p>
@@ -291,7 +324,7 @@
   <div class="hm-wrap">
     <div class="hm-head">
       <div>
-        <span class="hm-kick"><b>07</b> About · English</span>
+        <span class="hm-kick"><b>08</b> About · English</span>
         <h2>What Fiqi Group and its app are for</h2>
       </div>
       <p>Fiqi Group is a community organisation in Buurtinle, Nugaal region, Somalia. It works on peace-building and

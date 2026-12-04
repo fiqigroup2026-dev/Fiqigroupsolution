@@ -16,6 +16,7 @@
 import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { soDate } from './auth.js';
+import { FALLBACK, countries, current, nameOf, phonePlaceholder } from './country.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -65,7 +66,7 @@ const DRAFT = 'fiqi-help-draft';
 
 const digits = (s) => String(s || '').replace(/\D/g, '');
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s).trim());
-const blank = () => ({ category: '', urgency: 'caadi', description: '', household_size: '', village: '', district: '',
+const blank = () => ({ category: '', urgency: 'caadi', description: '', household_size: '', village: '', district: '', country: current() || '',
   for_other: false, subject_name: '', relation: '', full_name: '', phone: '', contact_pref: 'wac', email: '', consent: false });
 
 let S = blank();
@@ -73,6 +74,7 @@ let step = 0;
 try { const d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null'); if (d && typeof d === 'object') S = { ...S, ...d, consent: false }; } catch { /* no storage */ }
 const keep = () => { try { sessionStorage.setItem(DRAFT, JSON.stringify(S)); } catch { /* ignore */ } };
 const forget = () => { try { sessionStorage.removeItem(DRAFT); } catch { /* ignore */ } };
+if (S.country == null) S.country = current() || '';
 
 /* -------------------------------------------------------------- pieces */
 
@@ -155,8 +157,19 @@ function stepSituation(err) {
   };
   desc.addEventListener('input', upd); upd();
   const size = bind(el('input', { type: 'number', min: 1, max: 100, inputMode: 'numeric', placeholder: 'Tusaale: 6' }), 'household_size');
-  const village = bind(el('input', { maxLength: 160, placeholder: 'Tusaale: Buurtinle', autocomplete: 'address-level3' }), 'village');
-  const district = bind(el('input', { maxLength: 160, placeholder: 'Tusaale: Nugaal', autocomplete: 'address-level1' }), 'district');
+  const village = bind(el('input', { maxLength: 160, autocomplete: 'address-level3' }), 'village');
+  const district = bind(el('input', { maxLength: 160, autocomplete: 'address-level1' }), 'district');
+  // Which country the help is needed in: that country's branch handles the request.
+  const opts = (rows) => [...rows.map((c) => el('option', { value: c.code, textContent: c.name })), el('option', { value: '', textContent: 'Dal kale' })];
+  const country = el('select', { autocomplete: 'country' }, opts(Object.entries(FALLBACK).map(([code, [name]]) => ({ code, name }))));
+  bind(country, 'country');
+  const examples = () => {
+    const so = !S.country || S.country === 'SO';
+    village.placeholder = so ? 'Tusaale: Buurtinle' : 'Magaalada';
+    district.placeholder = so ? 'Tusaale: Nugaal' : 'Xaafadda / gobolka';
+  };
+  country.addEventListener('input', examples); examples();
+  countries().then((rows) => { country.replaceChildren(...opts(rows)); country.value = S.country || ''; });
   return {
     body: [
       el('fieldset', {}, el('legend', { textContent: 'Sharax xaaladda' }),
@@ -164,6 +177,7 @@ function stepSituation(err) {
           el('span', {}, el('b', { textContent: `${S.category || 'Codsiga'}: ` }), PROMPTS[S.category] || PROMPTS.Kale)),
         el('div', { className: 'hp-field' }, desc, el('div', { className: 'hp-desc-foot' }, meter, count))),
       el('fieldset', {}, el('legend', { textContent: 'Xaggee, imisa qof?' }),
+        field('Dalka caawimaadda loo baahan yahay', country, 'Laanta Fiqi Group ee dalkaas ayaa eegaysa codsiga'),
         el('div', { className: 'hp-two' }, field('Tuulada / magaalada', village, null, true), field('Gobolka / degmada', district, null, true)),
         el('div', { className: 'hp-two' }, field('Imisa qof ayaa qoyska ku jira?', size, 'Dadka aad masuulka ka tahay', true), el('span'))),
     ],
@@ -184,7 +198,7 @@ function stepContact(err) {
   const who = radios('Codsigu yuu u yahay?', [[false, 'Naftayda / qoyskayga'], [true, 'Qof kale']].map(([v, l]) => [v, l]), 'for_other', 'hp-seg',
     (v) => { other.hidden = !v; if (v) subject.focus(); });
   const name = bind(el('input', { autocomplete: 'name', maxLength: 160 }), 'full_name');
-  const phone = bind(el('input', { type: 'tel', inputMode: 'tel', autocomplete: 'tel', maxLength: 32, placeholder: '61 xxx xxxx' }), 'phone');
+  const phone = bind(el('input', { type: 'tel', inputMode: 'tel', autocomplete: 'tel', maxLength: 32, placeholder: phonePlaceholder(current()) }), 'phone');
   const email = bind(el('input', { type: 'email', inputMode: 'email', autocomplete: 'email', maxLength: 254, placeholder: 'magac@tusaale.com' }), 'email');
   return {
     body: [
@@ -214,7 +228,7 @@ function summary(editable) {
     el('dl', {}, rows.filter(([, v]) => v !== null).map(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v === '' ? '—' : v })])));
   return el('div', { className: 'hp-sum' },
     sec('Nooca', 0, [['Caawimaadda', S.category], ['Degdeg', S.urgency === 'degdeg' ? 'Degdeg' : 'Caadi']]),
-    sec('Xaaladda', 1, [['Sharaxaadda', S.description.trim()], ['Goobta', [S.village, S.district].map((x) => x.trim()).filter(Boolean).join(', ')],
+    sec('Xaaladda', 1, [['Sharaxaadda', S.description.trim()], ['Goobta', [S.village, S.district].map((x) => x.trim()).filter(Boolean).join(', ')], ['Dalka', nameOf(S.country || null)],
       ['Qoyska', S.household_size ? `${Number(S.household_size)} qof` : '']]),
     sec('Xiriirka', 2, [
       ['Loo codsaday', S.for_other ? `${S.subject_name.trim()}${S.relation.trim() ? ` (${S.relation.trim()})` : ''}` : 'Naftayda / qoyskayga'],
@@ -269,7 +283,7 @@ function render() {
       p_category: S.category, p_urgency: S.urgency, p_household_size: S.household_size ? Number(S.household_size) : null,
       p_description: S.description.trim(), p_for_someone_else: S.for_other, p_consent: S.consent,
       p_subject_name: S.for_other ? S.subject_name.trim() : null, p_relation: S.for_other ? (S.relation.trim() || null) : null,
-      p_contact_pref: S.contact_pref, p_email: S.email.trim() || null,
+      p_contact_pref: S.contact_pref, p_email: S.email.trim() || null, p_country: S.country || null,
     };
     const { data: ref, error } = await supabase.rpc('submit_help_request', payload);
     if (error) {
@@ -375,7 +389,8 @@ render();
 const qref = new URLSearchParams(location.search).get('ref');
 if (qref && /^CC-[A-F0-9]{6}$/i.test(qref)) { $('stRef').value = qref.toUpperCase(); $('stPhone').focus({ preventScroll: true }); }
 
-(async () => {
-  const { data: s } = await supabase.from('org_settings').select('phone').eq('id', 1).maybeSingle();
-  if (s?.phone) { const a = $('urgentTel'); a.href = `tel:${s.phone.replace(/\s/g, '')}`; a.textContent = s.phone; }
-})();
+// The urgent number: the visitor's country office if it has one, else head office (js/org.js).
+window.addEventListener('fiqi:org', (e) => {
+  const p = e.detail.phone;
+  if (p) { const a = $('urgentTel'); a.href = `tel:${p.replace(/\s/g, '')}`; a.textContent = p; }
+});

@@ -161,7 +161,7 @@ export function onlineSettings(ctx) {
       return;
     }
     const s = store.settings || {};
-    const admin = can.admin();
+    const admin = can.hqAdmin();   // online payments are organisation-wide: head office
 
     const checklist = h('div', { class: 'olist' }, Object.entries(SECRET_LABEL).map(([k, label]) =>
       h('div', { class: 'olist-row' }, h('span', { class: `tag t-${cfg.secrets[k] ? 'ok' : 'mute'}` }, cfg.secrets[k] ? icon('check', 13) : '—'), h('span', { text: label }),
@@ -214,6 +214,61 @@ export function onlineSettings(ctx) {
       cfg.ready ? null : steps());
   })();
   return card;
+}
+
+/* =================================================================== */
+/* CARD PAYMENTS (Stripe: card, Apple Pay, Google Pay, monthly)        */
+/* =================================================================== */
+
+/** The Dejinta card for card payments: what is configured, and the switch. */
+export function cardSettings(ctx) {
+  const box = h('div', { class: 'fc-b' }, h('div', { class: 'sk', style: 'width:60%' }));
+  const card = h('div', { class: 'setcard', style: 'margin-top:16px' },
+    h('div', { class: 'fc-h' }, h('h2', { text: 'Kaar, Apple Pay iyo Google Pay (Stripe)' }),
+      h('p', { text: 'Qurbajoogtu waxay ku bixin karaan kaar ama Apple Pay / Google Pay — mar keliya ama bil walba si toos ah. Lacagta waxaa qaada Stripe; tabaruc kasta waxaa diiwaan geliya webhook la saxeexay.' })),
+    box);
+  (async () => {
+    let cfg;
+    try {
+      const { data, error } = await supabase.functions.invoke('kaar-bixi', { body: { action: 'config' } });
+      if (error) throw new Error(error.context?.status === 404 ? 'Adeegga "kaar-bixi" weli laguma daabicin Supabase.' : 'Adeegga lama gaarin.');
+      cfg = data;
+    } catch (e) { box.replaceChildren(h('p', { class: 'err', text: e.message }), cardSteps()); return; }
+    const s = store.settings || {};
+    const admin = can.hqAdmin();
+    const ready = cfg.secret_key && cfg.webhook_secret;
+    const row = (on, label, code) => h('div', { class: 'olist-row' }, h('span', { class: `tag t-${on ? 'ok' : 'mute'}` }, on ? icon('check', 13) : '—'), h('span', { text: label }), code ? h('code', { text: code }) : null);
+    const note = ta({ value: s.card_payment_note || '', rows: 2, maxlength: 300, readonly: !admin, placeholder: 'Ikhtiyaari: qoraal gaaban oo ka muuqda foomka kaarka' });
+    const toggle = admin ? btn(cfg.enabled ? 'Dami lacag-bixinta kaarka' : 'Shid lacag-bixinta kaarka', cfg.enabled ? 'bad' : 'pri', () => confirmStep({
+      title: cfg.enabled ? 'Dami?' : 'Shid?', submit: cfg.enabled ? 'Dami' : 'Shid',
+      text: cfg.enabled ? 'Ikhtiyaarka kaarka wuu ka baxayaa app-ka isla markiiba. Deeqaha bishii ee socda way sii socdaan ilaa la joojiyo.'
+        : `Ikhtiyaarka "Kaar / Apple Pay / Google Pay" wuxuu ka muuqanayaa app-ka. ${cfg.test_mode ? 'Fiiro: furaha waa kan tijaabada (sk_test) — lacag dhab ah lama qaadi doono.' : 'Lacag dhab ah ayaa la qaadi doonaa.'}`,
+      async onConfirm() {
+        await write(supabase.from('org_settings').update({ card_payments_enabled: !cfg.enabled, card_payment_note: note.value.trim() || null, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
+        toast(cfg.enabled ? 'Waa la damiyay' : 'Waa la shiday');
+        await ctx.refreshQuiet(); ctx.rerender();
+      },
+    }), { disabled: !cfg.enabled && !ready, title: !ready ? 'Marka hore geli furayaasha Stripe' : '' }) : null;
+    box.replaceChildren(
+      h('p', {}, cfg.enabled ? tag('Waa shaqaynaysaa', 'ok') : tag('Waa dansan tahay', 'mute'), ' ', cfg.secret_key ? (cfg.test_mode ? tag('Tijaabo (sk_test)', 'warn') : tag('Dhab ah', 'ok')) : null),
+      h('div', { class: 'olist' }, row(cfg.secret_key, 'Furaha sirta ah ee Stripe', 'STRIPE_SECRET_KEY'), row(cfg.webhook_secret, 'Sirta webhook-ga', 'STRIPE_WEBHOOK_SECRET')),
+      h('p', { class: 'hint' }, 'Webhook URL: ', h('code', { text: cfg.webhook_url })),
+      fld('Qoraal foomka', note),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, toggle),
+      ready ? null : cardSteps());
+  })();
+  return card;
+}
+
+function cardSteps() {
+  return h('details', { class: 'guide', style: 'margin-top:6px' },
+    h('summary', { style: 'cursor:pointer;font-weight:600', text: 'Sida loo diyaariyo' }),
+    h('ol', {},
+      h('li', { text: 'Ka fur akoon Stripe (stripe.com) magaca ururka — waxay u baahan tahay dal Stripe ka shaqeeyo (tusaale Maraykan, UK, Kenya).' }),
+      h('li', { text: 'Stripe → Developers → API keys: koobi "Secret key". Supabase → Edge Functions → Secrets: ku dar STRIPE_SECRET_KEY.' }),
+      h('li', { text: 'Stripe → Developers → Webhooks: ku dar endpoint-ka kor ku qoran, dhacdooyinka: checkout.session.completed, checkout.session.expired, invoice.paid, customer.subscription.deleted, charge.refunded. Koobi "Signing secret" oo ku dar STRIPE_WEBHOOK_SECRET.' }),
+      h('li', { text: 'Stripe → Settings → Payment methods: shid Apple Pay iyo Google Pay.' }),
+      h('li', { text: 'Marka hore ku tijaabi furayaasha sk_test (kaarka 4242 4242 4242 4242), kadib ku bedel kuwa dhabta ah oo shid.' })));
 }
 
 function steps() {

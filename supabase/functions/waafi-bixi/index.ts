@@ -121,8 +121,8 @@ Deno.serve(async (req) => {
     }
 
     // Given in someone's name: "xus" (memory) or "sharaf" (honour).
-    const dedKind = ['xus', 'sharaf'].includes(String(body.dedication_kind)) ? String(body.dedication_kind) : null;
-    const dedName = dedKind ? String(body.dedication_name || '').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+    const dedKind = ['xus', 'sharaf', 'qurbaan'].includes(String(body.dedication_kind)) ? String(body.dedication_kind) : null;
+    const dedName = dedKind ? String(body.dedication_name || '').replace(/\s+/g, ' ').trim().slice(0, dedKind === 'qurbaan' ? 400 : 120) : '';
     if (dedKind && dedName.length < 2) return reply({ error: 'Geli magaca qofka aad u bixinayso.' }, 400, origin);
 
     // ---- rate limits -------------------------------------------------

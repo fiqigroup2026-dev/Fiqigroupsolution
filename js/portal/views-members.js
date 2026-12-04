@@ -13,6 +13,7 @@
  */
 import { h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg, money, soDate, today, toast, openDrawer, confirmStep } from './ui.js';
 import { supabase, store, me, can, write, METHODS, campaignTitle, sum, parseMoneySms } from './data.js';
+import { countryField } from './branch.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Lul', 'Ago', 'Seb', 'Okt', 'Nof', 'Dis'];
 const F = { show: 'all', q: '' };
@@ -72,7 +73,11 @@ function grid(m, st) {
 export function members(ctx) {
   const list = store.members || [];
   const s = store.settings || {};
-  const duesCampaign = s.dues_campaign_id ? store.campaigns.find((c) => c.id === s.dues_campaign_id) : null;
+  // The dues campaign belongs to head office; a branch can't read it, but its members' dues still go there
+  // (the database files each payment under the member's branch).
+  const duesCampaign = s.dues_campaign_id
+    ? store.campaigns.find((c) => c.id === s.dues_campaign_id) || (can.hq() ? null : { id: s.dues_campaign_id, title: 'Xubinnimada (xafiiska dhexe)' })
+    : null;
 
   // A member (not staff) sees only their own record.
   if (!can.staff()) return myDues(list[0]);
@@ -80,8 +85,8 @@ export function members(ctx) {
   const setup = !duesCampaign ? h('div', { class: 'note', style: 'margin-bottom:16px;display:grid;gap:10px' },
     h('b', { text: 'Dooro ololaha xubinnimada' }),
     h('span', { text: 'Lacagta xubinnimadu waa inay gasho olole (sanduuq). Abuur olole sida "Xubinnimada bishii" (waxaad ka dhigi kartaa mid aan la daabicin), kadibna halkan ku dooro.' }),
-    can.admin() && store.campaigns.length ? (() => {
-      const pick = sel([['', '— Dooro —'], ...store.campaigns.map((c) => [c.id, c.title])], '', { style: 'max-width:320px' });
+    can.hqAdmin() && store.campaigns.length ? (() => {
+      const pick = sel([['', '— Dooro —'], ...store.campaigns.map((c) => [c.id, c.title])], '', { style: 'max-width:320px', 'aria-label': 'Ololaha xubinnimada' });
       return h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, pick, btn('Kaydi', 'pri', async () => {
         if (!pick.value) return toast('Dooro olole');
         try { await write(supabase.from('org_settings').update({ dues_campaign_id: pick.value, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1)); toast('Waa la kaydiyay'); await ctx.refresh(); }
@@ -187,6 +192,7 @@ export function memberForm(m, ctx) {
   const account = sel([['', '— Ma laha akoon —'], ...store.profiles.filter((p) => p.is_active).map((p) => [p.id, p.full_name])], v('profile_id'));
   const active = chk('Waa firfircoon yahay', 'Xubin la joojiyay laguma xisaabiyo bilaha cusub; taariikhdiisu way haraysaa.', v('is_active', true));
   const note = ta({ value: v('note'), maxlength: 1000, rows: 2 });
+  const country = countryField(v('country', null), { label: 'Laanta xubinta', hint: 'Xubinnimadiisa waxaa lagu xisaabiyaa laantan.' });
   openDrawer({
     title: edit ? 'Wax ka bedel xubinta' : 'Xubin cusub', icon: 'user',
     sub: 'Taleefanku waa qarsoodi — waxaa loo isticmaalaa xasuusinta oo keliya.',
@@ -195,7 +201,7 @@ export function memberForm(m, ctx) {
       h('div', { class: 'two' }, fld('Magaca', name), fld('Taleefanka', phone)),
       h('div', { class: 'two' }, fld('Xubinnimada bishii', amount), fld('Lacagta', cur)),
       h('div', { class: 'two' }, fld('Bisha uu ku biiray', joined, 'Bilaha laga bilaabo xisaabinta'), fld('Akoonka portalka', account, 'Xubintu wuxuu arkayaa xubinnimadiisa')),
-      active, fld('Qoraal', note)),
+      country.node, active, fld('Qoraal', note)),
     async onSubmit() {
       const amt = Number(amount.value);
       if (name.value.trim().length < 2) throw new Error('Geli magaca.');
@@ -205,6 +211,7 @@ export function memberForm(m, ctx) {
         joined_on: `${joined.value || thisMonth().slice(0, 7)}-01`, profile_id: account.value || null,
         is_active: active.input.checked, note: note.value.trim() || null,
       };
+      if (can.hq()) row.country = country.value();
       if (edit) await write(supabase.from('members').update(row).eq('id', m.id));
       else await write(supabase.from('members').insert({ ...row, created_by: me.profile.id }));
       toast(edit ? 'Waa la kaydiyay' : 'Xubinta waa lagu daray');

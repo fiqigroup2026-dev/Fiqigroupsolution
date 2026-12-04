@@ -5,8 +5,9 @@
  * administration) and filtered by role: a member sees a short personal
  * portal, not a wall of locked tabs. Badges show what is waiting.
  */
-import { h, icon, closeDrawer, toast, initials, labelTables } from './ui.js';
-import { supabase, me, can, loadAll, store, ROLE, pendingExpenses, newMessages, pendingWells } from './data.js';
+import { h, icon, closeDrawer, toast, initials, labelTables, money } from './ui.js';
+import { supabase, me, can, loadAll, store, ROLE, pendingExpenses, newMessages, pendingWells, AREA_KEYS, campaignTitle } from './data.js';
+import { onLive } from '../live.js';
 import * as M from './views-money.js';
 import * as O from './views-ops.js';
 import * as W from './views-online.js';
@@ -17,7 +18,13 @@ import * as C from './views-cases.js';
 import * as K from './views-accounts.js';
 import * as V from './views-volunteers.js';
 import * as U from './views-users.js';
+import * as E from './views-events.js';
+import * as R from './views-users-review.js';
+import * as Y from './views-community.js';
 import { twoFactorGate } from './mfa-gate.js';
+import { guardSession } from './session-guard.js';
+import { payChangesForMe } from './pay-changes.js';
+import { viewPicker, branchLine } from './branch.js';
 
 /* ------------------------------------------------------------- the map */
 
@@ -25,7 +32,7 @@ const NAV = [
   { items: [
     { id: 'guudmar', label: 'Guudmar', icon: 'home', view: M.overview },
     { id: 'xubinnimo', label: 'Xubinnimadayda', icon: 'user', view: X.members, show: () => !can.staff() && store.members.length > 0 },
-    { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length + C.openCases().length + C.pendingModeration() + (['maamule', 'guddi'].includes(me.profile?.role) ? proofsToConfirm().length : 0) },
+    { id: 'sugaya', label: 'Sugaya', icon: 'inbox', view: O.inbox, show: can.staff, badge: () => pendingExpenses().length + newMessages().length + pendingWells().length + C.openCases().length + C.pendingModeration() + (['maamule', 'guddi'].includes(me.profile?.role) ? proofsToConfirm().length : 0) + payChangesForMe().length },
   ] },
   { label: 'Lacagta', items: [
     { id: 'ololeyaasha', label: 'Ololeyaasha', icon: 'flag', view: M.campaigns, show: can.staff },
@@ -43,6 +50,8 @@ const NAV = [
   { label: 'Adeegyada bulshada', show: can.staff, items: [
     { id: 'codsiyada', label: 'Codsiyada caawimaadda', icon: 'inbox', view: C.cases, show: can.staff, badge: () => C.openCases().length + C.followUpsDue().length },
     { id: 'mutadawiciinta', label: 'Mutadawiciinta', icon: 'hand', view: V.volunteers, show: can.staff, badge: () => V.newVolunteers().length },
+    { id: 'munaasabadaha', label: 'Munaasabadaha', icon: 'clock', view: E.events, show: can.staff },
+    { id: 'bulshada', label: 'Codbixin iyo ogeysiisyo', icon: 'chart', view: Y.community, show: can.staff, badge: () => Y.pendingNotices().length },
     { id: 'ceelasha', label: 'Diiwaanka Ceelasha', icon: 'water', view: O.wells, show: can.staff, badge: () => pendingWells().length },
     { id: 'fariimaha', label: 'Fariimaha', icon: 'mail', view: O.messages, show: can.staff, badge: () => newMessages().length },
   ] },
@@ -50,7 +59,7 @@ const NAV = [
     { id: 'falanqayn', label: 'Falanqayn', icon: 'chart', view: A.analytics, show: can.staff },
     { id: 'warbixino', label: 'Warbixino', icon: 'report', view: M.reports, show: can.staff },
     { id: 'dhaqdhaqaaqa', label: 'Dhaqdhaqaaqa', icon: 'pulse', view: O.activity, show: can.staff },
-    { id: 'isticmaalayaasha', label: 'Isticmaalayaasha', icon: 'people', view: U.users, show: can.admin },
+    { id: 'isticmaalayaasha', label: 'Isticmaalayaasha', icon: 'people', view: U.users, show: can.admin, badge: () => R.decisionsForMe().length + (R.reviewOverdue() ? 1 : 0) },
   ] },
   { label: 'Akoonka', items: [
     { id: 'dejinta', label: 'Dejinta', icon: 'gear', view: O.settings },
@@ -106,6 +115,7 @@ const ctx = {
 };
 
 function render() {
+  if (chip) { chip.remove(); chip = null; } // the page about to be drawn is the current one
   const raw = location.hash.replace('#', '') || 'guudmar';
   const [id, arg] = raw.split('/');
 
@@ -150,6 +160,63 @@ function render() {
   closeSide();
 }
 
+/** A table that couldn't be read makes the totals built on it wrong: say so. */
+const INCOMPLETE = 'Xogta qaar lama soo dejin karin — tirooyinka qaar ma dhammaystirna. Cusboonaysii bogga.';
+
+/* ---------------------------------------------------------- live updates */
+
+const openedAt = new Date().toISOString();
+const ids = (list) => new Set((list || []).map((x) => x.id));
+
+/** What arrived from outside (not what I did myself), said once. */
+function arrivals(before) {
+  const fresh = (list, seen) => (list || []).filter((x) => x.id && !seen.has(x.id) && String(x.created_at) > openedAt);
+  const gifts = fresh(store.contributions, before.gifts).filter((c) => c.recorded_by !== me.profile?.id);
+  const cases = fresh(store.cases, before.cases);
+  const msgs = fresh(store.messages, before.msgs);
+  const said = [];
+  if (gifts.length === 1) said.push(`Tabaruc cusub: ${money(gifts[0].amount, gifts[0].currency)} · ${campaignTitle(gifts[0].campaign_id)}`);
+  else if (gifts.length) said.push(`${gifts.length} tabaruc oo cusub`);
+  if (cases.length) said.push(cases.length === 1 ? 'Codsi caawimaad oo cusub' : `${cases.length} codsi caawimaad oo cusub`);
+  if (msgs.length) said.push(msgs.length === 1 ? 'Fariin cusub' : `${msgs.length} fariimood oo cusub`);
+  if (said.length) toast(said.join(' · '));
+}
+
+/** True when redrawing the page would lose nothing: no form open, nothing being typed or selected. */
+function quietMoment() {
+  if (document.getElementById('drawer')?.classList.contains('on') || document.getElementById('palette')) return false;
+  const a = document.activeElement;
+  if (a?.closest?.('#page') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'search') return false;
+  return !String(window.getSelection?.() || '').trim();
+}
+
+let chip = null;
+function offerRedraw() {
+  if (chip) return;
+  chip = h('button', { type: 'button', class: 'live-chip', on: { click: () => ctx.rerenderSoft() } },
+    icon('refresh', 15), 'Xog cusub ayaa timid · Muuji');
+  document.body.append(chip);
+}
+
+/**
+ * Someone records a gift, a request comes in, a colleague approves an
+ * expense: the badges, the lists and the figures follow within seconds.
+ * Only the parts that changed are reloaded.
+ */
+function goLive() {
+  const areas = can.staff() ? Object.keys(AREA_KEYS) : ['campaigns', 'money', 'settings'];
+  onLive(areas, async (changed) => {
+    const keys = [...new Set([...changed].flatMap((a) => AREA_KEYS[a] || []))];
+    const before = { gifts: ids(store.contributions), cases: ids(store.cases), msgs: ids(store.messages) };
+    await loadAll(keys);
+    if (store.incomplete) toast(INCOMPLETE);
+    renderNav(current);
+    arrivals(before);
+    if (quietMoment()) ctx.rerenderSoft();
+    else offerRedraw();
+  });
+}
+
 /* ----------------------------------------------------- quick add menu */
 
 function quickAdd() {
@@ -160,9 +227,11 @@ function quickAdd() {
     items.push(['Kharash', 'receipt', () => (store.campaigns.length ? M.expenseForm(null, ctx) : M.campaignForm(null, ctx))]);
     items.push(['Olole', 'flag', () => M.campaignForm(null, ctx)]);
   }
-  const search = h('button', { type: 'button', class: 'top-search', on: { click: openPalette }, 'aria-label': 'Raadi (Ctrl K)' },
+  const search = h('button', { type: 'button', class: 'top-search', on: { click: openPalette }, 'aria-keyshortcuts': 'Control+K' },
     icon('search', 15), h('span', { text: 'Raadi…' }), h('kbd', { text: 'Ctrl K' }));
-  if (!items.length) { box.replaceChildren(search); return; }
+  // Head office: narrow everything to one country. A branch: its name (the database shows it nothing else).
+  const view = can.staff() ? viewPicker(() => ctx.refresh()) : null;
+  if (!items.length) { box.replaceChildren(...[view, search].filter(Boolean)); return; }
 
   const menu = h('div', { class: 'qa-menu', role: 'menu', hidden: true },
     items.map(([label, ic, fn]) => h('button', { type: 'button', role: 'menuitem', on: { click: () => { menu.hidden = true; fn(); } } }, icon(ic, 16), label)));
@@ -176,7 +245,7 @@ function quickAdd() {
     } },
   }, icon('plus', 16), 'Cusub');
   document.addEventListener('click', () => { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); });
-  box.replaceChildren(search, h('div', { class: 'qa' }, trigger, menu));
+  box.replaceChildren(...[view, search].filter(Boolean), h('div', { class: 'qa' }, trigger, menu));
 }
 
 /* -------------------------------------------------- command palette --- */
@@ -263,6 +332,7 @@ document.addEventListener('click', (e) => {
 window.addEventListener('hashchange', () => { closeDrawer(); render(); });
 
 document.getElementById('signOut').addEventListener('click', async () => {
+  try { localStorage.setItem('fiqi.portal.active', 'out'); } catch { /* ignore */ }   // the other portal tabs follow
   await supabase.auth.signOut();
   location.href = 'soo-gal.html';
 });
@@ -294,30 +364,36 @@ function deny(title, text) {
   }
 
   const { data: profile, error } = await supabase.from('profiles')
-    .select('id, full_name, phone, role, is_active').eq('id', session.user.id).maybeSingle();
+    .select('id, full_name, phone, role, is_active, branch').eq('id', session.user.id).maybeSingle();
   if (error || !profile) { deny('Akoonka lama helin', 'Akoonkaaga xogtiisa lama soo dejin karin. Isku day mar kale, ama la xiriir maamulaha.'); return; }
   if (!profile.is_active) { deny('Akoonkaaga waa la joojiyay', 'Maamulaha ayaa joojiyay akoonkan. Haddii aad u malaynayso inay khalad tahay, la xiriir isaga.'); return; }
 
   // Money roles must be on their second factor before the portal opens.
   if (!(await twoFactorGate(profile))) return;
+  // Idle 15 minutes or signed in 12 hours: out (see session-guard.js).
+  guardSession(supabase, session);
 
   me.profile = profile;
   document.getElementById('meName').textContent = profile.full_name;
-  document.getElementById('meRole').textContent = ROLE[profile.role]?.label || profile.role;
   document.getElementById('meAv').textContent = initials(profile.full_name);
 
-  quickAdd();
   try {
     await loadAll();
+    if (store.incomplete) toast(INCOMPLETE);
   } catch (e) {
     console.error(e);
-    toast('Xogta qaar lama soo dejin karin');
+    toast(INCOMPLETE);
   }
+  // After loading: the branch's name and the country filter need the list of countries.
+  document.getElementById('meRole').textContent = [ROLE[profile.role]?.label || profile.role, branchLine()].filter(Boolean).join(' · ');
+  quickAdd();
   render();
+  goLive();
 
-  // Keep badges honest if the tab is left open.
+  // A full reload now and then, in case a live update was missed (live
+  // updates already refresh what changes within seconds).
   setInterval(async () => {
     if (document.hidden || document.getElementById('drawer').classList.contains('on')) return;
     try { await loadAll(); renderNav(current); } catch { /* offline; try again next tick */ }
-  }, 90_000);
+  }, 10 * 60_000);
 })();

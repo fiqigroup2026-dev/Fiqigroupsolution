@@ -13,6 +13,7 @@ import { can, useSession } from '@/lib/session';
 import { friendly, supabase } from '@/lib/supabase';
 import { Avatar, Button, Card, Field, IconTile, ListRow, Notice, Screen, Skeleton, Tag, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
+import { tr } from '@/lib/i18n';
 
 export default function GroupInfo() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,7 +48,7 @@ export default function GroupInfo() {
         try { await setGroupRole(String(id), p.user_id, p.role === 'maamule' ? 'xubin' : 'maamule'); await load(); } catch (e) { fail(e); }
       } });
       options.push({ text: 'Ka saar kooxda', style: 'destructive', onPress: async () => {
-        try { await leaveGroup(String(id), p.user_id); toast(`${p.full_name} waa laga saaray`); await load(); } catch (e) { fail(e); }
+        try { await leaveGroup(String(id), p.user_id); toast(tr(`${p.full_name} waa laga saaray`, `${p.full_name} was removed`)); await load(); } catch (e) { fail(e); }
       } });
     }
     options.push({ text: 'Ka noqo', style: 'cancel' });
@@ -62,7 +63,7 @@ export default function GroupInfo() {
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 8 }}>
         <IconTile icon="people" size={76} />
         <Txt v="h1" center>{g.name}</Txt>
-        <Txt v="small" center>{crowd ? `${crowd.length} xubin` : ' '}{g.is_open ? ' · koox furan' : ' · koox xiran'}{g.admins_only ? ' · maamulayaasha oo keliya ayaa qora' : ''}</Txt>
+        <Txt v="small" center>{crowd ? tr(`${crowd.length} xubin`, `${crowd.length} members`) : ' '}{g.is_open ? tr(" · koox furan", " · open group") : tr(" · koox xiran", " · closed group")}{g.admins_only ? tr(" · maamulayaasha oo keliya ayaa qora", " · only admins write") : ''}</Txt>
         {g.description ? <Txt center style={{ maxWidth: 420 }}>{g.description}</Txt> : null}
       </View>
 
@@ -70,7 +71,7 @@ export default function GroupInfo() {
         <View style={{ gap: 10 }}>
           <Button title="Fur wada-hadalka" icon="chat" onPress={() => router.replace({ pathname: '/chat/[id]', params: { id: String(id) } })} />
           {!g.is_default || staff ? (
-            <Button title="Ka bax kooxda" kind="secondary" small onPress={() => Alert.alert('Ka bax kooxda?', 'Fariimaha kooxda mar dambe ma arki doontid ilaa aad dib ugu biirto.', [
+            <Button title={tr("Ka bax kooxda", "Leave the group")} kind="secondary" small onPress={() => Alert.alert(tr("Ka bax kooxda?", "Leave the group?"), tr("Fariimaha kooxda mar dambe ma arki doontid ilaa aad dib ugu biirto.", "You won’t see the group’s messages until you join again."), [
               { text: 'Ka noqo', style: 'cancel' },
               { text: 'Ka bax', style: 'destructive', onPress: async () => { try { await leaveGroup(String(id), me); router.replace('/wadahadal'); } catch (e) { fail(e); } } },
             ])} />
@@ -88,10 +89,10 @@ export default function GroupInfo() {
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Txt v="h3">Dejinta kooxda</Txt>
-            <Button title={edit ? 'Xir' : 'Wax ka bedel'} kind="ghost" small full={false} onPress={() => setEdit((v) => !v)} />
+            <Button title={edit ? tr("Xir", "Close") : tr("Wax ka beddel", "Edit")} kind="ghost" small full={false} onPress={() => setEdit((v) => !v)} />
           </View>
-          {edit ? <Settings g={g} onSaved={async () => { setEdit(false); await load(); toast('Waa la kaydiyay'); }} onError={fail} /> : (
-            <Txt v="small">Magaca, sharaxaadda, cid ku biiri karta iyo cid wax qori karta.</Txt>
+          {edit ? <Settings g={g} onSaved={async () => { setEdit(false); await load(); toast(tr("Waa la kaydiyay", "Saved")); }} onError={fail} /> : (
+            <Txt v="small">{tr("Magaca, sharaxaadda, cid ku biiri karta iyo cid wax qori karta.", "The name, description, who can join and who can write.")}</Txt>
           )}
         </Card>
       ) : null}
@@ -113,7 +114,7 @@ export default function GroupInfo() {
           </Card>
         )}
       </View>
-      <Text style={{ fontSize: 12.5, color: t.muted, textAlign: 'center' }}>Fariimaha kooxda waxaa arka xubnaha kooxda iyo maamulka Fiqi Group.</Text>
+      <Text style={{ fontSize: 12.5, color: t.muted, textAlign: 'center' }}>{tr("Fariimaha kooxda waxaa arka xubnaha kooxda iyo maamulka Fiqi Group.", "Group members and Fiqi Group’s administrators see the group’s messages.")}</Text>
     </Screen>
   );
 }

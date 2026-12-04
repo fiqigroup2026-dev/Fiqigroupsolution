@@ -32,6 +32,10 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.BLUETOOTH_CONNECT",
         "android.permission.ACCESS_NETWORK_STATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -59,7 +63,46 @@
           "microphonePermission": "Fiqi Group wuxuu u baahan yahay makarafoonka si aad ula hadasho kooxda."
         }
       ],
-      "@livekit/react-native-expo-plugin"
+      "@livekit/react-native-expo-plugin",
+      "expo-image",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Fiqi Group wuxuu isticmaalaa goobtaada (qiyaas ahaan) si uu kuu tuso hababka deeqda, lambarrada iyo ololeyaasha dalkaaga. Goobtu taleefankaaga kama baxdo.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "locationAlwaysAndWhenInUsePermission": "Fiqi Group wuxuu isticmaalaa goobtaada (qiyaas ahaan) si uu kuu tuso hababka deeqda, lambarrada iyo ololeyaasha dalkaaga. Goobtu taleefankaaga kama baxdo."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0A0A0B",
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
+      "expo-sharing",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fiqi Group wuxuu u baahan yahay sawirradaada si shaqaaluhu u soo geliyaan sawirro iyo muuqaallo warka mashaariicda.",
+          "cameraPermission": "Fiqi Group wuxuu u baahan yahay kamaradda si shaqaaluhu u qaadaan sawirro iyo muuqaallo warka mashaariicda.",
+          "microphonePermission": "Fiqi Group wuxuu u baahan yahay makarafoonka si codka loogu duubo muuqaallada warka mashaariicda."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Fiqi Group wuxuu isticmaalaa Face ID si uu u furo qaybta shaqaalaha, si xogta dadka loo ilaaliyo."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

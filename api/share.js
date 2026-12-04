@@ -8,6 +8,9 @@
  * summary, cover photo and progress written into those tags — what GoFundMe
  * does for its /f/<slug> links.
  *
+ * /o/<slug>?f=<page> is a personal fundraiser on that campaign: the preview
+ * then shows the person's own title ("Amina: for my birthday…") and progress.
+ *
  * Reads only campaign_totals through the public anon key, which can already
  * read it (published campaigns only). Nothing private is involved.
  */
@@ -53,7 +56,35 @@ export default async function handler(req, res) {
     } catch { /* fall back to the generic preview */ }
   }
 
-  if (c) {
+  // A personal fundraiser on this campaign (?f=<page>): its own title and progress.
+  const fslug = String(req.query.f || '').toLowerCase();
+  let fr = null;
+  if (c && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(fslug)) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/fundraisers_public?campaign_slug=eq.${slug}&slug=eq.${fslug}&select=display_name,title,story,goal,raised,givers`, {
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      });
+      if (r.ok) fr = (await r.json())[0] || null;
+    } catch { /* the campaign's preview is fine */ }
+  }
+
+  if (c && fr) {
+    const progress = fr.goal ? `${money(fr.raised, c.currency)} laga ururiyay ${money(fr.goal, c.currency)}` : `${money(fr.raised, c.currency)} ayaa la ururiyay`;
+    const title = `${fr.title} — ${fr.display_name}`;
+    const desc = `${fr.display_name} ayaa u ururinaya “${c.title}”: ${progress}${fr.givers ? ` · ${fr.givers} qof` : ''}. ${fr.story || 'Ku biir — lacagtu si toos ah ayay mashruuca u gaartaa.'}`.slice(0, 300);
+    const image = /^https:\/\//.test(c.cover_url || '') ? c.cover_url : `${origin}/assets/img/og.jpg`;
+    const url = `${origin}/o/${slug}?f=${fslug}`;
+    html = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`);
+    html = setMeta(html, 'name', 'description', desc);
+    html = setMeta(html, 'property', 'og:title', title);
+    html = setMeta(html, 'property', 'og:description', desc);
+    html = setMeta(html, 'property', 'og:image', image);
+    html = setMeta(html, 'property', 'og:url', url);
+    html = setMeta(html, 'name', 'twitter:title', title);
+    html = setMeta(html, 'name', 'twitter:description', desc);
+    html = setMeta(html, 'name', 'twitter:image', image);
+    html = html.replace('</head>', `<link rel="canonical" href="${esc(url)}">\n</head>`);
+  } else if (c) {
     const raised = money(c.total_raised, c.currency);
     const progress = c.goal_amount
       ? `${raised} laga ururiyay ${money(c.goal_amount, c.currency)}`

@@ -8,6 +8,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
+import { tr } from '@/lib/i18n';
 
 export type Role = 'maamule' | 'xisaabiye' | 'guddi' | 'xubin';
 export type Profile = { id: string; full_name: string; role: Role; is_active: boolean; phone: string | null };
@@ -64,14 +65,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error) return /invalid/i.test(error.message) ? 'Iimaylka ama furaha ayaa khaldan.' : /fetch|network/i.test(error.message) ? 'Internetka ayaa go’ay.' : error.message;
+    if (error) return /invalid/i.test(error.message) ? tr("Iimaylka ama furaha ayaa khaldan.", "The email or password is wrong.") : /fetch|network/i.test(error.message) ? tr("Internetka ayaa go’ay.", "No internet connection.") : error.message;
     await reload();
     return null;
   };
   const verify = async (code: string) => {
-    if (!factorId) return 'Ma jiro qalab xaqiijin ah oo akoonkan ku xiran.';
+    if (!factorId) return tr("Ma jiro qalab xaqiijin ah oo akoonkan ku xiran.", "No verification app is linked to this account.");
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.replace(/\D/g, '') });
-    if (error) return /invalid|expired/i.test(error.message) ? 'Koodhku waa khaldan yahay ama wuu dhacay. Isku day koodhka cusub.' : error.message;
+    if (error) return /invalid|expired/i.test(error.message) ? tr("Koodhku waa khaldan yahay ama wuu dhacay. Isku day koodhka cusub.", "The code is wrong or has expired. Try the new code.") : error.message;
     await reload();
     return null;
   };

@@ -15,6 +15,7 @@
  */
 import { supabase } from './supabase-client.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { current, phonePlaceholder } from './country.js';
 
 const LAST = 'fiqi-last-signin';   // only which method was used last — never who
 const remember = (m) => { try { localStorage.setItem(LAST, m); } catch { /* private mode */ } };
@@ -131,6 +132,15 @@ $('googleBtn').addEventListener('click', async () => {
   if (error) { btn.disabled = false; say('oauthMsg', 'Google lama gaarin. Isku day mar kale.'); }
 });
 
+/** Signed out by the portal's session guard: say why (shown once). */
+(() => {
+  const why = new URLSearchParams(location.search).get('sabab');
+  const text = { fadhi: 'Amni ahaan waa lagaa saaray: 15 daqiiqo ayaan waxba la taabanin. Mar kale soo gal.', muddo: 'Fadhigaagu wuxuu jiray 12 saacadood — amni ahaan mar kale soo gal.', 'ka-bax': 'Waad ka baxday.' }[why || ''];
+  if (!text) return;
+  const box = $('pwMsg');
+  if (box) { box.textContent = text; box.hidden = false; box.classList.remove('bad'); }
+})();
+
 /** Coming back from Google with an error: say what happened, in Somali. */
 function oauthError() {
   const q = new URLSearchParams(location.search);
@@ -237,6 +247,9 @@ function showCheck(email, fromLogin) {
   show('check');
 }
 
+// The phone hint follows the visitor's country (set on the public site).
+if ($('suPhone')) $('suPhone').placeholder = phonePlaceholder(current());
+
 $('suForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   say('suMsg', '');
@@ -252,7 +265,7 @@ $('suForm').addEventListener('submit', async (e) => {
   busy($('suBtn'), true);
   const { data, error } = await supabase.auth.signUp({
     email, password: pw,
-    options: { data: { full_name: name, phone: phone || null }, emailRedirectTo: back('akoon.html') },
+    options: { data: { full_name: name, phone: phone || null, country: current() }, emailRedirectTo: back('akoon.html') },
   });
   busy($('suBtn'), false, 'Samee akoon');
   if (error) {

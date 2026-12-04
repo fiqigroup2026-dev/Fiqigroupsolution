@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Horumarka — waxa la qabtay, socda iyo soo socda · Fiqi Group</title>
+<meta name="description" content="Mashaariicda Fiqi Group: kuwa la dhammeeyay oo caddayn leh, kuwa socda iyo kuwa soo socda — lacagta, khariidadda iyo jadwalka, si toos ah diiwaanka uga yimid.">
+<meta property="og:title" content="Horumarka — Fiqi Group">
+<meta property="og:description" content="Waxa la qabtay, waxa socda iyo waxa soo socda — lacag kasta, mashruuc kasta, goob kasta.">
+<link rel="icon" type="image/png" href="assets/img/mark.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/chrome.css">
+<link rel="stylesheet" href="css/pages.css">
+<style>
+  .hr { max-width: var(--maxw); margin: 0 auto; padding: clamp(36px, 6vw, 72px) var(--pad) 80px; display: grid; gap: clamp(36px, 5vw, 64px); }
+  .hr h1 { font-family: Spectral, Georgia, serif; font-size: clamp(32px, 4.6vw, 54px); line-height: 1.08; letter-spacing: -.02em; margin: 10px 0 0; font-weight: 600; }
+  .hr h2 { font-family: Spectral, Georgia, serif; font-size: clamp(24px, 3vw, 34px); line-height: 1.15; margin: 0; font-weight: 600; }
+  .hr-lede { color: var(--ink-2); font-size: 18px; line-height: 1.6; max-width: 62ch; margin: 14px 0 0; }
+  .hr-updated { color: var(--muted); font-size: 13.5px; margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+  .hr-live { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px var(--mint-soft); }
+
+  .hr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .hr-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px 18px 16px; }
+  .hr-kpi small { display: block; color: var(--muted); font-size: 13px; }
+  .hr-kpi b { display: block; font-size: clamp(26px, 3vw, 34px); line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; color: var(--ink); letter-spacing: -.01em; }
+  .hr-kpi span { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .hr-kpi.hl { background: var(--grad-deep); border: 0; color: #fff; }
+  .hr-kpi.hl small, .hr-kpi.hl span { color: rgba(255,255,255,.75); } .hr-kpi.hl b { color: #fff; }
+  @media (max-width: 420px) { .hr-kpis { gap: 10px; } .hr-kpi { padding: 14px 14px 13px; } }  /* two figures a row on phones */
+
+  .hr-phase-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 16px; }
+  .hr-phase-tabs button { font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); padding: 10px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .hr-phase-tabs button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .hr-phase-tabs i { font-style: normal; font-variant-numeric: tabular-nums; opacity: .7; }
+  .hr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .hr-card { display: grid; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; }
+  .hr-card:hover { transform: translateY(-2px); box-shadow: var(--sh-md); }
+  .hr-card:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+  .hr-card-img { aspect-ratio: 16 / 9; background: var(--surface-3); position: relative; }
+  .hr-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hr-card-img em { position: absolute; left: 10px; top: 10px; font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.94); color: var(--ink); }
+  .hr-card-b { padding: 14px 16px 16px; display: grid; gap: 8px; }
+  .hr-card h3 { margin: 0; font-size: 17px; line-height: 1.3; }
+  .hr-card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .hr-bar { height: 7px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+  .hr-bar i { display: block; height: 100%; background: var(--mint); border-radius: 4px; }
+  /* Placeholders with the shape of what loads, so nothing below jumps when the figures arrive. */
+  .hr-sk small, .hr-sk b, .hr-sk span { color: transparent; background: var(--surface-3); border-radius: 6px; width: 62%; }
+  .hr-sk b { width: 44%; } .hr-sk span { width: 72%; }
+  .hr-sk-card { min-height: 0; pointer-events: none; }
+  .hr-sk-card .hr-card-b { padding: 16px 18px 18px; display: grid; gap: 10px; }
+  .hr-sk-card .hr-card-b i { display: block; height: 14px; border-radius: 6px; background: var(--surface-3); }
+  .hr-sk-card .hr-card-b i:first-child { height: 20px; width: 70%; }
+  @media (max-width: 640px) { .hr-sk-card + .hr-sk-card { display: none; } }
+  .hr-phase-tabs { min-height: 44px; }
+  #hrChart:empty { min-height: 232px; } #hrCauses:empty { min-height: 160px; }
+  @media (prefers-reduced-motion: no-preference) { .hr-sk, .hr-sk-card { animation: hr-pulse 1.4s ease-in-out infinite alternate; } }
+  @keyframes hr-pulse { to { opacity: .55; } }
+  .hr-empty { padding: 28px; border-radius: var(--r-lg); background: var(--surface-2); border: 1px dashed var(--line-2); color: var(--ink-2); text-align: center; }
+
+  .hr-two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .hr-two { grid-template-columns: 1fr; } }
+  .hr-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: clamp(18px, 3vw, 26px); }
+  .hr-panel h3 { margin: 0 0 4px; font-size: 18px; } .hr-panel > p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .hr-chart { display: flex; align-items: flex-end; gap: 6px; height: 170px; }
+  .hr-chart div { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 100%; }
+  .hr-chart span { flex: 1; border-radius: 4px 4px 2px 2px; min-height: 2px; }
+  .hr-chart .in { background: var(--mint); } .hr-chart .out { background: var(--gold-400); }
+  .hr-axis { display: flex; gap: 6px; margin-top: 8px; } .hr-axis small { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+  .hr-legend { display: flex; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+  .hr-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .hr-hbars { display: grid; gap: 12px; }
+  .hr-hbars div { display: grid; gap: 5px; } .hr-hbars p { margin: 0; display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+  .hr-hbars b { font-variant-numeric: tabular-nums; }
+
+  .hr-map { position: relative; border-radius: var(--r-lg); overflow: hidden; background: #e9f1ee; min-height: 260px; }
+  .hr-map svg { display: block; width: 100%; height: auto; }
+  .hr-map .pt { cursor: pointer; }
+  .hr-map-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+  .hr-map-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .hr-pick { margin-top: 12px; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface-2); display: none; }
+  .hr-pick.on { display: block; }
+
+  .hr-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-left: 2px solid var(--line-2); margin-left: 8px; }
+  .hr-timeline li { position: relative; padding: 0 0 18px 22px; }
+  .hr-timeline li::before { content: ''; position: absolute; left: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--mint); }
+  .hr-timeline li.done::before { background: var(--mint); }
+  .hr-timeline li.next::before { border-color: var(--gold-400); }
+  .hr-timeline time { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .hr-timeline a { color: var(--ink); text-decoration: none; font-weight: 600; } .hr-timeline a:hover { text-decoration: underline; }
+  .hr-timeline p { margin: 2px 0 0; color: var(--ink-2); font-size: 14.5px; }
+
+  .hr-trust { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .hr-trust div { padding: 18px; border-radius: var(--r-lg); background: var(--mint-tint); border: 1px solid var(--mint-100); }
+  .hr-trust b { display: block; margin-bottom: 4px; } .hr-trust p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
+  .hr-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .hr-card { transition: none; } .hr-card:hover { transform: none; } }
+</style>
+</head>
+<body>
+<div data-site-header></div>
+<main id="main" class="hr">
+  <header>
+    <span class="eb">Horumarka</span>
+    <h1>Waxa la qabtay, waxa socda<br>iyo waxa soo socda</h1>
+    <p class="hr-lede">Mashruuc kasta, lacag kasta iyo goob kasta — si toos ah diiwaanka uga yimid. Tirooyinkani waa isla kuwa app-ka iyo bogga maamulka: marka shaqaaluhu wax beddelaan, halkan ayay isla markiiba ka muuqdaan.</p>
+    <p class="hr-updated"><span class="hr-live" aria-hidden="true"></span><span id="hrUpdated">Waa la soo dejinayaa…</span></p>
+  </header>
+
+  <section aria-labelledby="hrKpiH">
+    <h2 id="hrKpiH" class="sr-only">Tirooyinka guud</h2>
+    <div class="hr-kpis" id="hrKpis"><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div><div class="hr-kpi hr-sk" aria-hidden="true"><small>.</small><b>0</b><span>.</span></div></div>
+  </section>
+
+  <section aria-labelledby="hrPhaseH">
+    <h2 id="hrPhaseH">Mashaariicda</h2>
+    <div class="hr-phase-tabs" role="tablist" aria-label="Marxaladda mashaariicda" id="hrTabs"></div>
+    <div id="hrPhase" role="tabpanel" aria-live="polite"><div class="hr-grid"><div class="hr-card hr-sk-card" aria-hidden="true"><div class="hr-card-img"></div><div class="hr-card-b"><i></i><i></i><i></i></div></div><div class="hr-card hr-sk-card" aria-hidden="true"><div class="hr-card-img"></div><div class="hr-card-b"><i></i><i></i><i></i></div></div><div class="hr-card hr-sk-card" aria-hidden="true"><div class="hr-card-img"></div><div class="hr-card-b"><i></i><i></i><i></i></div></div></div></div>
+  </section>
+
+  <section class="hr-two" aria-label="Lacagta">
+    <div class="hr-panel">
+      <h3>Lacagta bil kasta</h3>
+      <p>La helay iyo la bixiyay — 12-kii bilood ee u dambeeyay (USD)</p>
+      <div id="hrChart"></div>
+    </div>
+    <div class="hr-panel">
+      <h3>Waxa lagu bixiyay</h3>
+      <p>Kharashyada la ansixiyay, nooca mashruuca</p>
+      <div id="hrCauses" class="hr-hbars"></div>
+    </div>
+  </section>
+
+  <section class="hr-two" aria-label="Khariidadda iyo jadwalka">
+    <div class="hr-panel">
+      <h3>Khariidadda caddaynta</h3>
+      <p>Caddaymaha GPS-ka leh, wararka goobta iyo ceelasha diiwaanka. Riix dhibic.</p>
+      <div class="hr-map" id="hrMap"><p class="hr-empty" style="margin:0;border:0">Khariidadda waa la soo dejinayaa…</p></div>
+      <div class="hr-map-legend">
+        <span><i style="background:#1c3a30"></i>Caddayn: shaqo la dhammeeyay</span>
+        <span><i style="background:#c2902f"></i>War goobta</span>
+        <span><i style="background:#fff;border:2px solid #1c3a30"></i>Ceel</span>
+      </div>
+      <div class="hr-pick" id="hrPick" aria-live="polite"></div>
+    </div>
+    <div class="hr-panel">
+      <h3>Jadwalka</h3>
+      <p>Waxa ugu dambeeyay iyo waxa soo socda</p>
+      <ol class="hr-timeline" id="hrTimeline"></ol>
+    </div>
+  </section>
+
+  <section aria-labelledby="hrTrustH">
+    <h2 id="hrTrustH" style="margin-bottom:16px">Sababta aad ugu kalsoonaan karto</h2>
+    <div class="hr-trust">
+      <div><b>Laba qof ayaa ansixiya</b><p>Kharash kasta waxaa ansixiya xubin guddi oo aan ahayn qofka diiwaan geliyay.</p></div>
+      <div><b>Zakadu gooni ayay u jirtaa</b><p>Sanduuq u gaar ah, oo keliya loogu talagalay siddeedda qaybood.</p></div>
+      <div><b>Caddayn sawir iyo goob leh</b><p>Shaqo kasta oo la dhammeeyo waxaa la soo dhigaa sawirro, taariikh iyo goob — xubin kale ayaa xaqiijisa.</p></div>
+    </div>
+    <div class="hr-cta" style="margin-top:18px">
+      <a class="sh-btn sh-cta" href="ololeyaasha.html">Taageer mashruuc</a>
+      <a class="sh-btn sh-ghost" href="xisaabtanka.html">Sida aan u xisaabtanno</a>
+      <a class="sh-btn sh-ghost" href="raac.html">La soco wararka</a>
+    </div>
+  </section>
+</main>
+<div data-site-footer></div>
+<script src="js/chrome.js" defer></script>
+<script src="js/site.js" defer></script>
+<script type="module" src="js/horumarka.js"></script>
+</body>
+</html>

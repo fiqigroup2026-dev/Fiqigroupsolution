@@ -13,5 +13,5 @@ export const SUPABASE_URL = 'https://bqcvittywmifvpbhztnw.supabase.co';
 export const SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxY3ZpdHR5d21pZnZwYmh6dG53Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwNzIxMDksImV4cCI6MjExMDY0ODEwOX0.insnPA9682Vql9xlOeT18TNGUAt44J6XaqiovfeJB_M';
 
-/** Pinned so a CDN release can never change the site under us. */
+/** The version served from js/vendor (see js/vendor/README.md). */
 export const SUPABASE_JS_VERSION = '2.118.0';

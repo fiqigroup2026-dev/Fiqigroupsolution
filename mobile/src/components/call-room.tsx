@@ -101,7 +101,7 @@ function Stage({ video, title, status, onLeave, onPeople }: Props) {
         <Round icon={isCameraEnabled ? 'video' : 'videoOff'} label="Kamarad" on={!isCameraEnabled}
           onPress={() => { void localParticipant.setCameraEnabled(!isCameraEnabled); }} />
         {isCameraEnabled ? (
-          <Round icon="flip" label="Bedel" onPress={() => {
+          <Round icon="flip" label="Beddel" onPress={() => {
             const pub = localParticipant.getTrackPublication(Track.Source.Camera);
             const next = !front;
             void (pub?.track as unknown as { restartTrack?: (o: object) => Promise<void> })?.restartTrack?.({ facingMode: next ? 'user' : 'environment' });

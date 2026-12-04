@@ -45,6 +45,26 @@ The browser enforces nothing that matters:
 - The recorder cannot approve their own expense.
 - The approver's name is published with the expense.
 
+**Someone changes where donations go.** For example, a stolen administrator session, or one administrator acting alone, puts their own wallet in place of the EVC Plus, Zaad, Sahal, eDahab, hawala or bank details, or a country's payment methods.
+
+- These fields change only through `request_payment_change`. A second administrator approves with `decide_payment_change`, and never the one who asked. Branch administrators can only ask for their own country.
+- The database refuses a direct write from any signed-in user. A new country can't be added with payment methods already set.
+- Every administrator of that place is emailed: when the change is asked for, and again when it takes effect. The person who asked gets the email too, so a hijacked session is noticed.
+- The public keeps seeing the old numbers until the change is approved.
+- An approval only applies if the numbers are still what the request was made against.
+- With a single administrator the change applies at once, and is still emailed and logged.
+
+**Personal data leaves the portal.**
+
+- Every staff export (each CSV list, and the full backup) is written to the activity log before the file is made: who, what and how many rows (`log_export`).
+- If that record can't be written, no file is produced.
+
+**A lost or borrowed staff phone.**
+
+- The app's staff workspace asks for the phone's own lock (fingerprint, face or PIN) when it is first opened, and again after 5 minutes in the background.
+- A phone with no screen lock is told to add one.
+- The web portal signs staff out after 15 idle minutes.
+
 **Public pages leak private data.**
 
 - The public reads views that do not contain phone, reference, note or beneficiary columns, so a bug in a page cannot leak them.
@@ -54,8 +74,20 @@ The browser enforces nothing that matters:
 **A stolen password.**
 
 - Passwords must be 12+ characters (NIST-style, no composition rules).
-- TOTP 2FA is available in Dejinta → Amniga, and strongly recommended for `maamule` and `xisaabiye`.
+- Two-step sign-in (TOTP) is required for `maamule`, `xisaabiye` and `guddi`. The database refuses their changes without it (`mfa_ok()`). The portal walks them through setting it up; the app's staff area asks them to.
 - An admin can deactivate an account at once.
+
+**One administrator takes over another staff account** (to approve their own request as someone else).
+
+- A password link for a staff member (reset, or "invite" of an existing account) goes only to that person's email. It is never returned to the administrator who asked.
+- Removing a staff member's two-step sign-in needs a second administrator, when there is one (`role_requests`, kind `reset_2fa`). The person is emailed either way.
+
+**A staff member's phone is lost.**
+
+- The app keeps the sign-in in the phone's encrypted store (Android Keystore, iOS Keychain; `mobile/src/lib/session-store.ts`). It is kept out of Android backups, and on iOS it never leaves the device.
+- The staff area also asks for the phone's own lock (see below). "Sign out everywhere" ends the session from the portal.
+
+**A sign-in link is sent somewhere else.** The redirect allow-list holds only the site, its Vercel address and the app (`fiqigroup://`). There are no `localhost` or `exp://` entries.
 
 **Someone abuses "Bixi hadda" to spam PIN prompts at a stranger's phone.**
 `waafi-bixi` limits:
@@ -96,7 +128,8 @@ The functions allow only our own origins (CORS allowlist). Staff actions re-chec
 From the Supabase security advisor and a review of the live site:
 
 - **Browser security headers** on every page (`vercel.json`):
-  - a Content-Security-Policy. Scripts may only come from this site and the pinned jsDelivr CDN; the one inline script is allowed by its hash.
+  - a Content-Security-Policy: `script-src 'self'`. Scripts come from this site only: no CDN and no inline scripts. The two third-party libraries, supabase-js and a QR code generator, are served from `js/vendor`, with their source and checksums in its README.
+  - Fonts and styles come from this site too: `font-src 'self'`, and `style-src 'self'` plus inline styles, which the pages use for layout. IBM Plex and Spectral are in `assets/fonts`, with their OFL licences. A visit sends nothing to Google or any CDN: the only other host a page talks to is Supabase.
   - `frame-ancestors none` and `X-Frame-Options: DENY`, so no other site can embed the portal (clickjacking).
   - `nosniff`, a strict Referrer-Policy and a Permissions-Policy.
   - `noindex` on the portal, sign-in and receipt pages.
@@ -104,7 +137,7 @@ From the Supabase security advisor and a review of the live site:
 - **Trigger functions** are no longer callable over the API; only the database runs them.
 - **Flood guard** on the three public forms (contact: 20, wells: 15, elder invitations: 30 anonymous submissions per 10 minutes). Signed-in staff are never throttled.
 - **Indexes** on every foreign key the advisor flagged.
-- **Sign-ups are off** for every method. Google signs in only invited accounts.
+- **Sign-ups are open** (email or Google), with email confirmation. A new account is a member (`xubin`) who sees only their own records; staff roles are given only by administrators, and powerful ones need a second administrator.
 
 - **2FA is required** for administrators and treasurers. The database refuses their changes without the second factor.
 - **Closed months** can't be edited. Only an administrator can reopen one, and that is logged.

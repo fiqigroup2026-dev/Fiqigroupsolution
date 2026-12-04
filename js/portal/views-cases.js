@@ -10,7 +10,8 @@
  * the public submits and staff approve before anything is shown.
  */
 import { h, icon, btn, tag, fld, inp, ta, sel, empty, seg, searchBox, money, soDate, ago, today, toast, openDrawer, group, confirmStep } from './ui.js';
-import { supabase, store, me, can, write, campaignTitle, personName, sum } from './data.js';
+import { supabase, store, me, can, write, campaignTitle, personName, sum, countryName } from './data.js';
+import { countryField } from './branch.js';
 
 export const CASE_STATUS = {
   'cusub':        ['Cusub', 'info'],
@@ -25,13 +26,26 @@ const F = { show: 'open', q: '' };
 
 const days = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 864e5));
 /** International digits for wa.me / tel: Somali numbers written locally (061…, 61…, 90…) get 252. */
-export const intlPhone = (phone) => {
-  let d = String(phone || '').replace(/\D/g, '').replace(/^00/, '');
-  if (d.startsWith('252')) return d;
-  if (d.length === 10 && d.startsWith('0')) d = d.slice(1);
-  return d.length === 9 && /^[1-9]/.test(d) ? '252' + d : d;
+/**
+ * Digits for tel: and wa.me. A number written with + or 00 is kept; a local
+ * one gets the dialling code of its country (the row's country, else the
+ * branch's, else Somalia's 252).
+ */
+export const intlPhone = (phone, country) => {
+  const raw = String(phone || '').trim();
+  let d = raw.replace(/\D/g, '');
+  if (raw.startsWith('+')) return d;
+  if (d.startsWith('00')) return d.slice(2);
+  const dial = store.countries.find((x) => x.code === (country || me.profile?.branch))?.dial_code || '252';
+  if (dial === '252') {
+    if (d.startsWith('252')) return d;
+    if (d.length === 10 && d.startsWith('0')) d = d.slice(1);
+    return d.length === 9 && /^[1-9]/.test(d) ? '252' + d : d;
+  }
+  if (d.startsWith(dial) && d.length > dial.length + 6) return d;
+  return d ? dial + d.replace(/^0/, '') : d;
 };
-const waLink = (phone, text) => `https://wa.me/${intlPhone(phone)}?text=${encodeURIComponent(text)}`;
+const waLink = (phone, text, country) => `https://wa.me/${intlPhone(phone, country)}?text=${encodeURIComponent(text)}`;
 const CONTACT = { wac: 'Wac', whatsapp: 'WhatsApp', sms: 'SMS' };
 /** Who the help is for: the person in need when someone asked on their behalf. */
 const needName = (c) => (c.for_someone_else && c.subject_name) || c.full_name;
@@ -68,7 +82,8 @@ function notesPanel(c, ctx) {
     can.staff() ? h('div', { class: 'case-note-add' }, h('div', { style: 'display:flex;gap:8px;align-items:flex-start' }, kind, body), add) : null);
 }
 export const pendingModeration = () =>
-  (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length;
+  (store.fundraisers || []).filter((f) => f.status === 'sugaya').length + (store.support || []).filter((s) => s.status === 'sugaya').length
+  + (store.notices || []).filter((n) => n.status === 'sugaya').length;
 
 /* ============================================================ board */
 
@@ -129,7 +144,7 @@ export function cases(ctx) {
       h('thead', {}, h('tr', {}, ['Tixraac', 'Qofka', 'Nooca', 'Xaalad', 'La go’aamiyay', 'Caawimaad', ''].map((x) => h('th', { text: x })))),
       h('tbody', {}, list.map((c) => h('tr', {},
         h('td', { class: 'num', text: c.ref_code }),
-        h('td', {}, h('b', { text: needName(c) }), h('span', { class: 'sub', text: [c.for_someone_else ? `codsade: ${c.full_name}` : null, c.village, soDate(c.created_at)].filter(Boolean).join(' · ') })),
+        h('td', {}, h('b', { text: needName(c) }), h('span', { class: 'sub', text: [c.for_someone_else ? `codsade: ${c.full_name}` : null, c.village, can.hq() && !me.view ? countryName(c.country) : null, soDate(c.created_at)].filter(Boolean).join(' · ') })),
         h('td', { text: c.category }),
         h('td', {}, tag(...(CASE_STATUS[c.status] || [c.status, 'mute']))),
         h('td', { text: c.decided_at ? `${soDate(c.decided_at)} · ${personName(c.decided_by)}` : '—' }),
@@ -187,7 +202,16 @@ function caseDrawer(c, ctx) {
     toast(msg);
     await ctx.refresh();
   };
-  const notify = (text) => h('a', { class: 'b b-sec b-sm', target: '_blank', rel: 'noopener', href: waLink(c.phone, text) }, icon('send', 14), 'U sheeg WhatsApp');
+  const notify = (text) => h('a', { class: 'b b-sec b-sm', target: '_blank', rel: 'noopener', href: waLink(c.phone, text, c.country) }, icon('send', 14), 'U sheeg WhatsApp');
+
+  // Head office can hand a request to the branch of its country (or take it back).
+  const moveTo = can.hq() ? countryField(c.country, { label: 'Laanta codsiga', hint: 'Laanta dalkan ayaa arkaysa oo go’aaminaysa. Qoraallada codsiga way la socdaan.' }) : null;
+  const move = moveTo ? group('Laanta', null, moveTo.node,
+    btn('Wareeji', 'sec', async () => {
+      const to = moveTo.value();
+      if (to === (c.country || null)) return toast('Codsigu hore ayuu ugu jiray laantaas.');
+      try { await save({ country: to }, `Codsiga waxaa loo wareejiyay ${countryName(to)}`); } catch (e) { toast(e.message); }
+    }, { sm: true, icon: 'arrow' })) : null;
 
   const actions = [];
   if (c.status === 'cusub' && can.staff()) {
@@ -252,7 +276,8 @@ function caseDrawer(c, ctx) {
           c.for_someone_else ? h('dt', { text: 'Qofka u baahan' }) : null,
           c.for_someone_else ? h('dd', { text: `${c.subject_name || '—'}${c.relation ? ` · ${c.relation}` : ''}` }) : null,
           h('dt', { text: c.for_someone_else ? 'Codsadaha' : 'Magaca' }), h('dd', { text: c.full_name }),
-          h('dt', { text: 'Taleefan' }), h('dd', {}, h('a', { href: `tel:+${intlPhone(c.phone)}`, text: c.phone }),
+          h('dt', { text: 'Dalka' }), h('dd', { text: countryName(c.country) }),
+          h('dt', { text: 'Taleefan' }), h('dd', {}, h('a', { href: `tel:+${intlPhone(c.phone, c.country)}`, text: c.phone }),
             h('span', { class: 'sub', text: ` · wuxuu door bidaa: ${CONTACT[c.contact_pref] || 'Wac'}` })),
           c.email ? h('dt', { text: 'Iimayl' }) : null,
           c.email ? h('dd', {}, h('a', { href: `mailto:${c.email}`, text: c.email }), h('span', { class: 'sub', text: ' · wuxuu helayaa email marka xaaladdu isbeddesho' })) : null,
@@ -263,13 +288,13 @@ function caseDrawer(c, ctx) {
           c.follow_up_on ? h('dt', { text: 'Dib u eegid' }) : null, c.follow_up_on ? h('dd', { text: soDate(c.follow_up_on) }) : null),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
           notify(`Asc ${c.full_name}, codsigaaga ${c.ref_code} ee ${orgName()}: ${lbl}. Waxaad xaaladda ka eegi kartaa ${location.origin}/caawimaad.html?ref=${c.ref_code}#xaalad`),
-          h('a', { class: 'b b-ghost b-sm', href: `tel:+${intlPhone(c.phone)}` }, 'Wac'))),
+          h('a', { class: 'b b-ghost b-sm', href: `tel:+${intlPhone(c.phone, c.country)}` }, 'Wac'))),
       history(c),
       c.status === 'la caawiyay' && c.follow_up_on && c.follow_up_on <= today()
         ? h('p', { class: 'note', text: `Dib u eegidda waxaa loo qorsheeyay ${soDate(c.follow_up_on)} — wac qoyska oo hubi xaaladda, kadib qor natiijada hoos.` }) : null,
       notesPanel(c, ctx),
       actions.length ? h('div', { style: 'display:flex;gap:8px' }, actions) : null,
-      decide, deliver,
+      decide, deliver, move,
       benef || close ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, benef, close) : null,
       group('Taariikhda', null, h('ol', { class: 'case-tl' }, timeline.map(([t, when, who]) =>
         h('li', {}, h('b', { text: t }), h('span', { text: [when ? soDate(when) : null, who].filter(Boolean).join(' · ') })))))),
@@ -282,13 +307,14 @@ function caseDrawer(c, ctx) {
 export function moderationPanel(ctx) {
   const pages = (store.fundraisers || []).filter((f) => f.status === 'sugaya');
   const words = (store.support || []).filter((s) => s.status === 'sugaya');
-  if (!pages.length && !words.length) return null;
+  const notes = (store.notices || []).filter((n) => n.status === 'sugaya');
+  if (!pages.length && !words.length && !notes.length) return null;
   const set = (table, id, status, msg) => async () => {
     try { await write(supabase.from(table).update({ status }).eq('id', id)); toast(msg); await ctx.refresh(); } catch (e) { toast(e.message); }
   };
   return h('div', { class: 'panel', style: 'margin-top:18px' },
-    h('div', { class: 'panel-h' }, h('div', {}, h('h2', {}, 'Sugaya ansixin dadweyne ', tag(String(pages.length + words.length), 'warn')),
-      h('p', { text: 'Bogag shakhsi ah iyo erayo taageero — lama muujiyo ilaa la ansixiyo' }))),
+    h('div', { class: 'panel-h' }, h('div', {}, h('h2', {}, 'Sugaya ansixin dadweyne ', tag(String(pages.length + words.length + notes.length), 'warn')),
+      h('p', { text: 'Bogag shakhsi ah, erayo taageero iyo ogeysiisyo bulsho — lama muujiyo ilaa la ansixiyo' }))),
     h('div', { class: 'panel-b' },
       pages.map((f) => h('div', { class: 'todo', style: 'align-items:flex-start' },
         h('span', { class: 'todo-n', text: 'Bog' }),
@@ -304,5 +330,12 @@ export function moderationPanel(ctx) {
           h('small', { text: `“${s.message}” · ${campaignTitle(s.campaign_id)}` })),
         h('span', { style: 'display:flex;gap:6px' },
           btn('Muuji', 'ok', set('support_messages', s.id, 'la ansixiyay', 'Waa la muujiyay'), { sm: true, icon: 'check' }),
-          btn('Diid', 'bad', set('support_messages', s.id, 'la diiday', 'Waa la diiday'), { sm: true, icon: 'x' }))))));
+          btn('Diid', 'bad', set('support_messages', s.id, 'la diiday', 'Waa la diiday'), { sm: true, icon: 'x' })))),
+      notes.map((n) => h('div', { class: 'todo', style: 'align-items:flex-start' },
+        h('span', { class: 'todo-n', text: ({ geeri: 'Geeri', aroos: 'Aroos', dhalasho: 'Dhalasho', guul: 'Guul' })[n.kind] || 'Ogeysiis' }),
+        h('span', { style: 'flex:1;min-width:0' }, h('b', { text: n.title }),
+          h('small', { text: `${n.body ? n.body.slice(0, 160) + ' · ' : ''}${n.name} · ${n.contact}` })),
+        h('span', { style: 'display:flex;gap:6px' },
+          btn('Ansixi', 'ok', set('notices', n.id, 'la ansixiyay', 'Waa la muujiyay'), { sm: true, icon: 'check' }),
+          btn('Diid', 'bad', set('notices', n.id, 'la diiday', 'Waa la diiday'), { sm: true, icon: 'x' }))))));
 }

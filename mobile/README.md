@@ -60,6 +60,54 @@ same ones the website ships. They can be overridden with
 `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Never put the
 service-role key or any secret in the app.
 
+## Country
+
+The app follows the person's country, like the website: ways to give and the
+numbers to send to, the contact person, and which campaigns and news come
+first (`src/lib/country.tsx`, screen `src/app/dalka.tsx`). The country comes
+from the phone's **approximate** location — asked only when the person taps
+"Isticmaal goobtayda" — or is chosen by hand. The position is matched to a
+country on the phone (`src/lib/geo.ts`, `assets/geo/countries.json`) and never
+sent. `expo-location` is a native module: builds made before it was added
+offer the list only. Precise and background location are blocked in
+`app.json` (`android.blockedPermissions`).
+
+## Language
+
+Somali by default; English in Aniga → Luqadda (`src/lib/i18n.tsx`). Write
+new text as `tr('Somali', 'English')`. Lists defined outside a component must
+be functions (`const ITEMS = () => [tr(…), …]`), or they keep the language
+the app started in. Values saved to the database (categories, skills,
+funds) stay Somali — translate only what is shown.
+
+## Events and share cards
+
+`/munaasabado`, `/munaasabad/[id]` (RSVP + a local reminder two hours
+before) and `/wadaag/[slug]` (a campaign picture for the share sheet —
+react-native-view-shot + expo-sharing, native modules: new build needed).
+
+## Notifications
+
+`src/lib/push.tsx` (expo-notifications). Remote push — campaign news for
+campaigns you follow or gave to, new campaigns in your country, your help
+request's status, chat messages — is registered with the server only when the
+person asks for it; each kind can be switched off in Aniga → Ogeysiisyada.
+The zakat reminder is a local yearly notification. Tapping a notification
+opens its screen (`data.url`). Server side: docs/ARCHITECTURE.md § 4b.
+
+To make remote push work in a build:
+
+1. `npx eas-cli@latest init` — adds `extra.eas.projectId` to app.json (the
+   app needs it to get a push token; without it the app says notifications
+   aren't set up and falls back to email for following campaigns).
+2. Android: add FCM V1 credentials for `org.fiqigroup.app`
+   (`npx eas-cli@latest credentials -p android` → Push Notifications).
+3. iOS: let EAS create the Apple Push key when it asks during `eas build`.
+4. Deploy `ogeysiis` (it sends the notifications) after applying the
+   `20261206090000_push_and_reactions` migration.
+
+Push doesn't work in Expo Go on Android — use a development build.
+
 ## Google sign-in
 
 In app builds (not Expo Go) "Continue with Google" opens the phone's own

@@ -8,6 +8,7 @@
  */
 import { icon } from './icons.js';
 import { supabase, GENERIC_ERROR } from './supabase-client.js';
+import { current } from './country.js';
 
 const form = document.getElementById('contactForm');
 if (form) {
@@ -44,6 +45,7 @@ if (form) {
       contact: (contactEl?.value || '').trim(),
       reason: reasonEl?.value || 'Wax kale',
       message: (messageEl?.value || '').trim(),
+      country: current(),   // the branch of the visitor's country reads it
     };
 
     // Mirror the CHECK constraints so the visitor gets a useful message

@@ -1,18 +1,20 @@
 /**
  * The staff workspace's shared data: what is waiting, the conversations,
  * campaign totals, the last six months of gifts and recent activity.
- * Loaded once for all staff tabs, refreshed every minute, and instantly
- * when a chat message arrives (Supabase Realtime).
+ * Loaded once for all staff tabs, refreshed every minute, and within
+ * seconds when something changes: a chat message, or a request, an expense
+ * or a gift recorded elsewhere (lib/live.ts). Background refreshes are quiet.
  */
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { type Campaign } from './api';
+import { type Campaign, fetchAll } from './api';
 import { listThreads, subscribeChat, type Thread } from './chat';
+import { listenLive } from './live';
 import { useSession } from './session';
 import { type Case, type Expense, type Volunteer } from './staff';
 import { supabase } from './supabase';
 
-export type Moderation = { id: string; table: 'support_messages' | 'fundraisers'; title: string; text: string | null; campaign_id: string; created_at: string };
+export type Moderation = { id: string; table: 'support_messages' | 'fundraisers' | 'notices'; title: string; text: string | null; campaign_id: string; created_at: string };
 export type Activity = { id: number; at: string; actor_name: string | null; action: string; entity: string; summary: string | null };
 export type Desk = {
   expenses: Expense[]; mine: Expense[]; cases: Case[]; volunteers: Volunteer[]; threads: Thread[]; moderation: Moderation[];
@@ -22,7 +24,7 @@ export type Desk = {
 
 async function load(me: string): Promise<Desk> {
   const since = new Date(); since.setMonth(since.getMonth() - 5); since.setDate(1);
-  const [exp, mine, cases, vols, threads, words, pages, camps, gifts, audit, people] = await Promise.all([
+  const [exp, mine, cases, vols, threads, words, pages, camps, gifts, audit, people, notes] = await Promise.all([
     supabase.from('expenses').select('*').eq('status', 'la gudbiyay').order('created_at', { ascending: true }),
     supabase.from('expenses').select('*').eq('recorded_by', me).order('updated_at', { ascending: false }).limit(20),
     supabase.from('help_requests').select('*').order('created_at', { ascending: false }).limit(300),
@@ -31,9 +33,11 @@ async function load(me: string): Promise<Desk> {
     supabase.from('support_messages').select('id, name, message, campaign_id, created_at').eq('status', 'sugaya').limit(50),
     supabase.from('fundraisers').select('id, display_name, title, story, campaign_id, created_at').eq('status', 'sugaya').limit(50),
     supabase.from('campaign_totals').select('*'),
-    supabase.from('contributions').select('amount, received_on').eq('status', 'la helay').gte('received_on', since.toISOString().slice(0, 10)).limit(5000),
+    // every gift of the six months, page by page (one request stops at 1,000)
+    fetchAll<{ amount: number; received_on: string }>(() => supabase.from('contributions').select('amount, received_on').eq('status', 'la helay').gte('received_on', since.toISOString().slice(0, 10)).order('id')),
     supabase.from('audit_log').select('id, at, actor_name, action, entity, summary').order('at', { ascending: false }).limit(12),
     supabase.from('profiles').select('id, full_name'),
+    supabase.from('notices').select('id, kind, title, body, name, contact, created_at').eq('status', 'sugaya').limit(50),
   ]);
   const campaigns = (camps.data || []) as Campaign[];
   const byMonth: Record<string, number> = {};
@@ -53,6 +57,8 @@ async function load(me: string): Promise<Desk> {
         .map((w) => ({ id: w.id, table: 'support_messages' as const, title: `Eray taageero · ${w.name}`, text: w.message, campaign_id: w.campaign_id, created_at: w.created_at })),
       ...((pages.data || []) as { id: string; display_name: string; title: string; story: string | null; campaign_id: string; created_at: string }[])
         .map((p) => ({ id: p.id, table: 'fundraisers' as const, title: `Bog shakhsi · ${p.display_name} — ${p.title}`, text: p.story, campaign_id: p.campaign_id, created_at: p.created_at })),
+      ...((notes.data || []) as { id: string; kind: string; title: string; body: string | null; name: string; contact: string; created_at: string }[])
+        .map((n) => ({ id: n.id, table: 'notices' as const, title: `Ogeysiis (${n.kind}) · ${n.title}`, text: [n.body, `${n.name} · ${n.contact}`].filter(Boolean).join(' — '), campaign_id: '', created_at: n.created_at })),
     ],
     campaigns,
     months: Object.entries(byMonth).map(([month, amount]) => ({ month, amount })),
@@ -62,7 +68,7 @@ async function load(me: string): Promise<Desk> {
   };
 }
 
-type Ctx = { desk: Desk | null; loading: boolean; refreshing: boolean; refresh: () => Promise<void>; counts: { approve: number; cases: number; chat: number; follow: number } };
+type Ctx = { desk: Desk | null; loading: boolean; refreshing: boolean; refresh: (quiet?: boolean) => Promise<void>; counts: { approve: number; cases: number; chat: number; follow: number } };
 const DeskCtx = createContext<Ctx | null>(null);
 export const useDesk = () => {
   const v = useContext(DeskCtx);
@@ -78,19 +84,26 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   const me = profile?.id || '';
   const busy = useRef(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (quiet = false) => {
     if (!me || busy.current) return;
-    busy.current = true; setRefreshing(true);
+    busy.current = true;
+    if (!quiet) setRefreshing(true); // only a pull shows the spinner
     try { setDesk(await load(me)); } catch { /* keep the last good data */ }
     finally { busy.current = false; setRefreshing(false); setLoading(false); }
   }, [me]);
 
   useEffect(() => {
     if (!me) return;
-    const first = setTimeout(refresh, 0);
-    const id = setInterval(refresh, 60_000);
+    const first = setTimeout(() => refresh(true), 0);
+    const id = setInterval(() => refresh(true), 60_000);
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const offLive = listenLive((changed) => {
+      if (!['staff', 'money', 'community', 'campaigns'].some((a) => changed.has(a))) return;
+      clearTimeout(soon);
+      soon = setTimeout(() => refresh(true), 1500); // a burst of changes, one refresh
+    });
     const off = subscribeChat(() => { listThreads().then((threads) => setDesk((d) => (d ? { ...d, threads } : d))).catch(() => {}); });
-    return () => { clearTimeout(first); clearInterval(id); off(); };
+    return () => { clearTimeout(first); clearInterval(id); off(); offLive(); clearTimeout(soon); };
   }, [me, refresh]);
 
   const today = new Date().toISOString().slice(0, 10);

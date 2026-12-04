@@ -8,6 +8,7 @@
  */
 import { icon } from './icons.js';
 import { supabase, GENERIC_ERROR } from './supabase-client.js';
+import { current } from './country.js';
 
 const CHANNELS = [
   ['whatsapp', 'WhatsApp'],
@@ -112,6 +113,7 @@ async function log() {
     note: val('i-note') || null,
     channel: channelEl?.value || 'whatsapp',
     sent_by: val('i-sender') || null,
+    country: current(),
   };
 
   const { error } = await supabase.from('invitations').insert(payload);

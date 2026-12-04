@@ -54,12 +54,15 @@ function niceTicks(max) {
 }
 
 /** White or near-black text inside a fill, by the fill's luminance. */
-function textOn(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return (1.05) / (L + 0.05) >= 4.5 ? '#ffffff' : INK;
+/** Ink or white, whichever reads better on this colour; `ok` when it reaches 4.5:1. */
+function contrastOn(hex) {
+  const lum = (x) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const L = lum(hex);
+  const white = 1.05 / (L + 0.05), ink = (L + 0.05) / (lum(INK) + 0.05);
+  return white >= ink ? { color: '#ffffff', ok: white >= 4.5 } : { color: INK, ok: ink >= 4.5 };
 }
+const textOn = (hex) => contrastOn(hex).color;
 
 /* ------------------------------------------------------------- tooltip */
 
@@ -202,7 +205,7 @@ export function segmented({ title, parts, money, thin = false, empty }) {
       style: `flex:${share} 1 0;background:${p.color};color:${textOn(p.color)}`,
       'aria-label': `${p.name}: ${money(p.value)}, ${Math.round(share * 100)}%`,
     });
-    if (!thin) block.append(h('span', { text: `${Math.round(share * 100)}%` }));
+    if (!thin) block.append(h('span', { class: contrastOn(p.color).ok ? null : 'chip', text: `${Math.round(share * 100)}%` }));
     const on = () => {
       const r = block.getBoundingClientRect();
       const hr = host.getBoundingClientRect();
@@ -305,7 +308,7 @@ export function area({ title, points, goal, money, height = 240, empty }) {
     const cross = s('line', { y1: pad.t, y2: base, stroke: INK_2, 'stroke-width': 1, opacity: 0, 'shape-rendering': 'crispEdges' });
     const dot = s('circle', { r: 4, fill: SERIES, stroke: SURFACE, 'stroke-width': 2, opacity: 0 });
     svg.append(cross, dot);
-    const hit = s('rect', { x: pad.l, y: pad.t, width: iw, height: ih, fill: 'transparent', tabindex: 0, 'aria-label': `${title}. Isticmaal falaarta si aad u dhex marto.` });
+    const hit = s('rect', { x: pad.l, y: pad.t, width: iw, height: ih, fill: 'transparent', tabindex: 0, role: 'img', 'aria-label': `${title}. Isticmaal falaarta si aad u dhex marto.` });
     svg.append(hit);
     let idx = points.length - 1;
     const showAt = (i) => {

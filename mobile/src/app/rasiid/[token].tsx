@@ -10,6 +10,7 @@ import { money, soDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { Icon } from '@/ui/icon';
 import { Button, Card, Empty, KV, Screen, Skeleton, Txt, useTheme } from '@/ui/kit';
+import { tr } from '@/lib/i18n';
 
 type R = { receipt_no: string; donor_name: string | null; is_anonymous: boolean; amount: number; currency: string; fund: string; method: string;
   reference_tail: string | null; received_on: string; campaign_title: string; campaign_slug: string; org_name: string; org_phone: string | null;
@@ -32,7 +33,7 @@ export default function Receipt() {
         <Card pad={0} style={{ overflow: 'hidden' }}>
           <View style={{ padding: 20, gap: 16, borderBottomWidth: 1, borderBottomColor: t.line2, borderStyle: 'dashed' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Image source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
+              <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 30, height: 30 }} contentFit="contain" />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: t.ink, fontWeight: '800', fontSize: 17 }}>{data.org_name}</Text>
                 <Text style={{ color: t.muted, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>Rasiid tabaruc · {data.receipt_no}</Text>
@@ -46,7 +47,7 @@ export default function Receipt() {
           </View>
           <View style={{ padding: 18 }}>
             <KV k="Bixiyaha" v={data.is_anonymous ? 'Bixiye qarsoodi ah' : data.donor_name} />
-            {data.dedication_name ? <KV k={data.dedication_kind === 'xus' ? 'Xuska' : 'Sharafta'} v={data.dedication_name} /> : null}
+            {data.dedication_name ? <KV k={data.dedication_kind === 'xus' ? 'Xuska' : data.dedication_kind === 'qurbaan' ? 'Qurbaanka' : 'Sharafta'} v={data.dedication_name} /> : null}
             <KV k="Ololaha" v={data.campaign_title} />
             <KV k="Sanduuqa" v={FUND[data.fund] || data.fund} />
             <KV k="Habka" v={data.method} />
@@ -56,7 +57,7 @@ export default function Receipt() {
           </View>
         </Card>
       </Animated.View>
-      <Txt v="small" center>Rasiidkan waxaa laga soo saaray diiwaanka Fiqi Group. Lacag kasta waxaa la arki karaa bogga ololaha.</Txt>
+      <Txt v="small" center>{tr("Rasiidkan waxaa laga soo saaray diiwaanka Fiqi Group. Lacag kasta waxaa la arki karaa bogga mashruuca.", "This receipt comes from Fiqi Group’s records. Every gift can be seen on the project page.")}</Txt>
       <Button title="Wadaag rasiidka" icon="share" onPress={() => Share.share({ message: `Rasiidka tabarucayga Fiqi Group: ${url}`, url })} />
     </Screen>
   );

@@ -25,6 +25,7 @@ import { friendly, supabase } from '@/lib/supabase';
 import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, Notice, Skeleton, tap } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
+import { tr } from '@/lib/i18n';
 
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,12 +44,12 @@ export default function ConversationScreen() {
   const load = useCallback(async () => {
     try {
       const r = await threadMessages(String(id));
-      if (!r.thread) { setErr('Wada-hadalkan lama helin, ama ma ku jirtid.'); setMsgs([]); return; }
+      if (!r.thread) { setErr(tr("Wada-hadalkan lama helin, ama ma ku jirtid.", "This conversation wasn’t found, or you’re not in it.")); setMsgs([]); return; }
       setThread(r.thread); setMsgs(r.messages); setErr(null);
       markRead(String(id)).catch(() => {});
       if (r.thread.kind === 'bulsho' || r.thread.kind === 'gaar') setCrowd(await people(String(id)));
       if (r.thread.kind === 'bulsho') setLive(await runningGroupCall(String(id)));
-    } catch { setErr('Wada-hadalka lama soo dejin karin. Hubi internetka.'); }
+    } catch { setErr(tr("Wada-hadalka lama soo dejin karin. Hubi internetka.", "Couldn’t load the conversation. Check your internet.")); }
   }, [id]);
 
   useEffect(() => {
@@ -90,7 +91,7 @@ export default function ConversationScreen() {
   const blockedOther = !!other && blocked.has(other.user_id);
   const canWrite = !(group && thread.admins_only && !admin) && !blockedOther;
   const names = crowd.filter((x) => x.user_id !== me).slice(0, 4).map((x) => x.full_name.split(' ')[0]);
-  const sub = group ? (names.length ? `${names.join(', ')}${crowd.length > 5 ? '…' : ''}, adiga` : 'Riix si aad u aragto kooxda')
+  const sub = group ? (names.length ? `${names.join(', ')}${crowd.length > 5 ? '…' : ''}, ${tr("adiga", "you")}` : tr("Riix si aad u aragto kooxda", "Tap to see the group"))
     : dm ? (blockedOther ? 'La xannibay' : other?.is_staff ? 'Shaqaalaha Fiqi Group' : 'Xubin')
     : staff ? 'Xubin · khadka caawimaadda' : 'Caawimaad · inta badan saacad gudaheed';
 
@@ -101,7 +102,7 @@ export default function ConversationScreen() {
   const toggleBlock = (userId: string, name: string) => {
     const isBlocked = blocked.has(userId);
     Alert.alert(isBlocked ? `Ka qaad xannibaadda ${name}?` : `Xannib ${name}?`,
-      isBlocked ? 'Wuxuu mar kale kuu soo diri karaa fariimo gaar ah iyo wicitaan.' : 'Fariimo gaar ah iyo wicitaan kuuma soo diri karo. Kooxaha wuu ku sii jirayaa.', [
+      isBlocked ? tr("Wuxuu mar kale kuu soo diri karaa fariimo gaar ah iyo wicitaan.", "They’ll be able to message and call you again.") : tr("Fariimo gaar ah iyo wicitaan kuuma soo diri karo. Kooxaha wuu ku sii jirayaa.", "They won’t be able to message or call you. They stay in groups."), [
         { text: 'Ka noqo', style: 'cancel' },
         { text: isBlocked ? 'Ka qaad' : 'Xannib', style: isBlocked ? 'default' : 'destructive', onPress: async () => {
           try { await setBlocked(userId, !isBlocked); setBlockedSet(await myBlocks()); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); }
@@ -121,18 +122,18 @@ export default function ConversationScreen() {
   const actions: { icon: IconName; label: string; onPress: () => void }[] = [];
   if (sel) {
     const mine = sel.author === me;
-    actions.push({ icon: 'copy', label: 'Koobi', onPress: async () => { await Clipboard.setStringAsync(sel.body); setSel(null); toast('Waa la koobiyeeyay'); } });
+    actions.push({ icon: 'copy', label: tr("Koobi", "Copy"), onPress: async () => { await Clipboard.setStringAsync(sel.body); setSel(null); toast(tr("Waa la koobiyeeyay", "Copied")); } });
     if (group && !mine && sel.author) actions.push({ icon: 'chat', label: 'U jawaab si gaar ah', onPress: () => { const a = sel.author!; setSel(null); void dmWith(a); } });
     if (!mine) actions.push({ icon: 'flag', label: 'Warbixi', onPress: () => {
       const m = sel; setSel(null);
-      Alert.alert('Warbixi fariintan?', 'Nuqul fariintan ah ayaa loo dirayaa maamulka Fiqi Group si ay u eegaan.', [
+      Alert.alert(tr("Warbixi fariintan?", "Report this message?"), tr("Nuqul fariintan ah ayaa loo dirayaa maamulka Fiqi Group si ay u eegaan.", "A copy goes to Fiqi Group’s administrators to review."), [
         { text: 'Ka noqo', style: 'cancel' },
-        { text: 'Warbixi', style: 'destructive', onPress: async () => { try { await reportMessage(m.id, ''); toast('Mahadsanid — maamulka ayaa eegaya'); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); } } },
+        { text: tr("Warbixi", "Report"), style: 'destructive', onPress: async () => { try { await reportMessage(m.id, ''); toast(tr("Mahadsanid — maamulka ayaa eegaya", "Thank you — the administrators will review it")); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); } } },
       ]);
     } });
     if (mine || (group && admin)) actions.push({ icon: 'trash', label: 'Tirtir', onPress: () => {
       const m = sel; setSel(null);
-      Alert.alert('Tirtir fariintan?', mine ? 'Qof walba wuxuu arkayaa “Fariintan waa la tirtiray”.' : 'Maamule ahaan ayaad u tirtiraysaa xubnaha oo dhan.', [
+      Alert.alert(tr("Tirtir fariintan?", "Delete this message?"), mine ? tr("Qof walba wuxuu arkayaa “Fariintan waa la tirtiray”.", "Everyone will see “This message was deleted”.") : tr("Maamule ahaan ayaad u tirtiraysaa xubnaha oo dhan.", "As an administrator you delete it for everyone."), [
         { text: 'Ka noqo', style: 'cancel' },
         { text: 'Tirtir', style: 'destructive', onPress: async () => { try { await deleteMessage(m.id); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); } } },
       ]);
@@ -162,7 +163,7 @@ export default function ConversationScreen() {
         <Pressable onPress={() => { tap('medium'); router.push({ pathname: '/wac/[id]', params: { id: live.id, title } }); }}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: WA.accent, opacity: pressed ? 0.85 : 1 })}>
           <Icon name={live.media === 'muuqaal' ? 'video' : 'phone'} size={19} color="#FFFFFF" width={2} />
-          <Text style={{ flex: 1, color: '#FFFFFF', fontWeight: '600', fontSize: 15 }}>Wicitaan kooxeed ayaa socda</Text>
+          <Text style={{ flex: 1, color: '#FFFFFF', fontWeight: '600', fontSize: 15 }}>{tr("Wicitaan kooxeed ayaa socda", "A group call is on")}</Text>
           <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>Ku biir</Text>
         </Pressable>
       ) : null}
@@ -179,13 +180,13 @@ export default function ConversationScreen() {
           onLongPress={(m) => setSel(m)}
           onPressMsg={sel ? () => setSel(null) : undefined}
           onName={group ? (m) => { if (m.author) personMenu(m.author, m.author_name || 'Qof'); } : undefined}
-          disabled={blockedOther ? 'Waad xannibtay qofkan. Riix magaciisa sare si aad uga qaaddo.' : !canWrite ? 'Kaliya maamulayaasha kooxda ayaa fariin qori kara.' : null}
+          disabled={blockedOther ? tr("Waad xannibtay qofkan. Riix magaciisa sare si aad uga qaaddo.", "You blocked this person. Tap their name above to unblock.") : !canWrite ? tr("Maamulayaasha kooxda oo keliya ayaa fariin qori kara.", "Only the group’s admins can write here.") : null}
           header={(
             <View style={{ alignSelf: 'center', maxWidth: 330, backgroundColor: WA.system, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 6 }}>
               <Text style={{ fontSize: 12.5, lineHeight: 17, color: '#54656F', textAlign: 'center' }}>
-                {group ? 'Fariimaha kooxdan waxaa arka xubnaha kooxda iyo maamulka Fiqi Group. Is-ixtiraam.'
-                  : dm ? 'Fariimahan adiga iyo qofkan oo keliya ayaa arka — shaqaaluhu ma arki karaan.'
-                  : 'Halkan kala hadal kooxda Fiqi Group si gaar ah. Ha u dirin furaha ama PIN-ka lacagta.'}
+                {group ? tr("Fariimaha kooxdan waxaa arka xubnaha kooxda iyo maamulka Fiqi Group. Is-ixtiraam.", "Group members and Fiqi Group’s administrators see these messages. Be respectful.")
+                  : dm ? tr("Fariimahan adiga iyo qofkan oo keliya ayaa arka — shaqaaluhu ma arki karaan.", "Only you and this person see these messages — staff can’t.")
+                  : tr("Halkan kala hadal kooxda Fiqi Group si gaar ah. Ha u dirin furaha ama PIN-ka lacagta.", "Talk privately with the Fiqi Group team here. Never send a password or money PIN.")}
               </Text>
             </View>
           )}

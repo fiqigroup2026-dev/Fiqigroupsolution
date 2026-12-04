@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { chatSeen, myChat, readPublic } from '@/lib/chat';
 import { can, useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 import { PillTabBar, type TabDef } from '@/ui/tabbar';
 
 export default function PublicTabs() {
@@ -32,11 +33,11 @@ export default function PublicTabs() {
     return () => { alive = false; clearInterval(id); };
   }, [member, profile]);
   const tabs: TabDef[] = [
-    { name: 'index', title: 'Hoyga', icon: 'home' },
-    { name: 'ololeyaasha', title: 'Ololeyaal', icon: 'flag' },
-    { name: 'bulshada', title: 'Bulshada', icon: 'people' },
-    { name: 'wadahadal', title: 'Wada-hadal', icon: 'chat', badge: unread },
-    { name: 'aniga', title: 'Aniga', icon: 'user' },
+    { name: 'index', title: tr('Hoyga', 'Home'), icon: 'home' },
+    { name: 'ololeyaasha', title: tr('Ololeyaal', 'Campaigns'), icon: 'flag' },
+    { name: 'bulshada', title: tr('Bulshada', 'Community'), icon: 'people' },
+    { name: 'wadahadal', title: tr('Wada-hadal', 'Chat'), icon: 'chat', badge: unread },
+    { name: 'aniga', title: tr('Aniga', 'Me'), icon: 'user' },
   ];
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <PillTabBar {...p} tabs={tabs} />}>

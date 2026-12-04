@@ -15,6 +15,7 @@ import { friendly } from '@/lib/supabase';
 import { Icon, type IconName } from '@/ui/icon';
 import { Avatar, Skeleton, tap, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
+import { tr } from '@/lib/i18n';
 
 export default function NewChat() {
   const t = useTheme();
@@ -63,7 +64,7 @@ export default function NewChat() {
             {!staff ? (
               <Shortcut label="Kooxda Fiqi Group" sub="Caawimaad, su’aalo, lacag — si gaar ah"
                 avatar={<View style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 0.5, borderColor: t.line2, alignItems: 'center', justifyContent: 'center' }}>
-                  <Image source={require('@/assets/images/mark.png')} style={{ width: 32, height: 32 }} contentFit="contain" /></View>}
+                  <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 32, height: 32 }} contentFit="contain" /></View>}
                 onPress={async () => { try { const id = await myThreadId(); router.replace({ pathname: '/chat/[id]', params: { id } }); } catch (e) { toast(friendly(e as { code?: string; message?: string }), 'bad'); } }} />
             ) : null}
           </>
@@ -74,7 +75,7 @@ export default function NewChat() {
           : shown.length ? shown.map((p) => (
             <Shortcut key={p.user_id} label={p.full_name} sub={p.is_staff ? 'Shaqaalaha Fiqi Group' : undefined} avatar={<Avatar name={p.full_name} size={46} />} onPress={() => dm(p)} />
           )) : (
-            <Text style={{ paddingHorizontal: 16, paddingVertical: 12, color: WA.meta, fontSize: 14.5 }}>{q ? 'Qofna lama helin.' : 'Ku biir koox si aad u aragto dadka — kadib fariin gaar ah ayaad u diri kartaa.'}</Text>
+            <Text style={{ paddingHorizontal: 16, paddingVertical: 12, color: WA.meta, fontSize: 14.5 }}>{q ? tr("Qofna lama helin.", "Nobody found.") : tr('Ku biir koox si aad u aragto dadka — kadib fariin gaar ah ayaad u diri kartaa.', 'Join a group to see people — then you can message them privately.')}</Text>
           )}
       </ScrollView>
     </View>

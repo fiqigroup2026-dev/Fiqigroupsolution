@@ -89,6 +89,20 @@
   box-shadow: 0 1px 2px rgba(16,40,32,.05), 0 20px 46px -26px rgba(47,90,75,.5);
 }
 
+/* A gift that arrived while the page was open (live). */
+.cmp-live {
+  display: flex; align-items: center; gap: 8px;
+  margin: -6px 0 14px; padding: 7px 12px 7px 10px;
+  border-radius: 999px; width: fit-content; max-width: 100%;
+  background: var(--mint-50); border: 1px solid var(--mint-200);
+  color: var(--mint-800); font-size: 13.5px; font-weight: 600;
+  animation: cmp-live-in .35s ease-out both;
+}
+.cmp-live-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #2f8f62; box-shadow: 0 0 0 0 rgba(47,143,98,.5); animation: cmp-live-ping 1.6s ease-out infinite; }
+@keyframes cmp-live-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes cmp-live-ping { to { box-shadow: 0 0 0 7px rgba(47,143,98,0); } }
+@media (prefers-reduced-motion: reduce) { .cmp-live, .cmp-live-dot { animation: none; } }
+
 .cmp-raised {
   font-family: Spectral, Georgia, serif;
   font-size: clamp(33px, 4.4vw, 46px);
@@ -381,6 +395,8 @@
 .uf-main h3 { font-size: 18px; line-height: 1.35; margin: 6px 0 4px; }
 .uf-camp { font-size: 13.5px; color: var(--mint); text-underline-offset: 3px; }
 .uf-body p { font-size: 15px; line-height: 1.7; color: var(--ink-2); margin: 6px 0 0; }
+.uf-clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-top: 12px; }
+.uf-clips video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #111; display: block; object-fit: contain; }
 .uf-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
 .uf-one { grid-template-columns: minmax(0, 520px); }
 .uf-ph { padding: 0; border: 0; background: var(--surface-3); border-radius: 12px; overflow: hidden; cursor: zoom-in; display: block; }
@@ -582,3 +598,11 @@
 .gv-dedk b { font-size: 14px; }
 .gv-dedk small { font-size: 12px; color: var(--muted); line-height: 1.35; }
 @media (max-width: 480px) { .gv-dedk { grid-template-columns: 1fr; } }
+
+/* reactions under news and proofs (js/updates-feed.js) */
+.uf-react { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.uf-rx { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13.5px; cursor: pointer; transition: transform .12s ease, background .2s ease, border-color .2s ease; }
+.uf-rx b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.uf-rx:hover { border-color: var(--mint-300); }
+.uf-rx:active { transform: scale(.92); }
+.uf-rx.is-on { background: var(--mint); border-color: var(--mint); color: #fff; }

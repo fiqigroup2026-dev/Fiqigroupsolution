@@ -7,6 +7,7 @@
  */
 import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
+import { current, phonePlaceholder } from './country.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -44,7 +45,7 @@ function form() {
   const field = (label, input, hint, opt) => el('label', { className: 'hp-field' },
     el('span', {}, label, opt ? el('em', { className: 'hp-opt', textContent: ' · ikhtiyaari' }) : null), input, hint ? el('small', { textContent: hint }) : null);
   const name = el('input', { autocomplete: 'name', maxLength: 120 });
-  const phone = el('input', { type: 'tel', inputMode: 'tel', autocomplete: 'tel', maxLength: 32, placeholder: '61 xxx xxxx' });
+  const phone = el('input', { type: 'tel', inputMode: 'tel', autocomplete: 'tel', maxLength: 32, placeholder: phonePlaceholder(current()) });
   const email = el('input', { type: 'email', inputMode: 'email', autocomplete: 'email', maxLength: 254, placeholder: 'magac@tusaale.com' });
   const area = el('input', { maxLength: 160, placeholder: 'Tusaale: Garoowe, Nugaal' });
   const note = el('textarea', { rows: 3, maxLength: 1000, placeholder: 'Shaqadaada, waayo-aragnimadaada, ama wax kale oo aad rabto inaan ogaanno' });
@@ -78,7 +79,7 @@ function form() {
     go.disabled = true; go.textContent = 'Waa la dirayaa…';
     const { data, error } = await supabase.rpc('submit_volunteer', {
       p_full_name: name.value.trim(), p_phone: phone.value.trim(), p_email: email.value.trim() || null, p_area: area.value.trim() || null,
-      p_skills: [...skills], p_availability: [...when], p_note: note.value.trim() || null, p_consent: true,
+      p_skills: [...skills], p_availability: [...when], p_note: note.value.trim() || null, p_consent: true, p_country: current(),
     });
     if (error) {
       go.disabled = false; go.textContent = 'Isu diiwaan geli';

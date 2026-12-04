@@ -15,6 +15,7 @@ import { WA } from '@/constants/theme';
 import { can, useSession } from '@/lib/session';
 import { Icon, type IconName } from '@/ui/icon';
 import { Button, tap, useTheme } from '@/ui/kit';
+import { tr } from '@/lib/i18n';
 
 export default function Chats() {
   const { session, profile } = useSession();
@@ -59,14 +60,14 @@ function Welcome() {
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: ins.top + 40, paddingHorizontal: 28, paddingBottom: 30, justifyContent: 'space-between' }}>
       <View style={{ alignItems: 'center', gap: 16, marginTop: 30 }}>
         <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={require('@/assets/images/mark.png')} style={{ width: 62, height: 62 }} contentFit="contain" />
+          <Image accessibilityLabel="Fiqi Group" source={require('@/assets/images/mark.png')} style={{ width: 62, height: 62 }} contentFit="contain" />
         </View>
         <Text style={{ fontSize: 26, fontWeight: '700', color: t.ink, textAlign: 'center', letterSpacing: -0.4 }}>Wada-hadalka Fiqi Group</Text>
         <Text style={{ fontSize: 16, lineHeight: 23, color: t.ink2, textAlign: 'center', maxWidth: 340 }}>
-          Kooxaha bulshada, fariimo gaar ah iyo wicitaan cod ama muuqaal — iyo khad toos ah oo aad kula hadasho kooxda Fiqi Group.
+          {tr('Kooxaha bulshada, fariimo gaar ah iyo wicitaan cod ama muuqaal — iyo khad toos ah oo aad kula hadasho kooxda Fiqi Group.', 'Community groups, private messages and voice or video calls — and a direct line to the Fiqi Group team.')}
         </Text>
         <View style={{ gap: 10, marginTop: 10, alignSelf: 'stretch', maxWidth: 420, width: '100%', alignItems: 'stretch' }}>
-          {([['people', 'Kooxo — warar iyo is-caawin bulsho'], ['chat', 'Fariimo gaar ah oo dad aad taqaan'], ['phone', 'Wicitaan cod iyo muuqaal, bilaash']] as const).map(([ic, l]) => (
+          {([['people', tr("Kooxo — warar iyo is-caawin bulsho", "Groups — news and helping each other")], ['chat', tr("Fariimo gaar ah oo dad aad taqaan", "Private messages with people you know")], ['phone', tr("Wicitaan cod iyo muuqaal, bilaash", "Free voice and video calls")]] as const).map(([ic, l]) => (
             <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <Icon name={ic} size={21} color={t.ink2} width={1.8} />
               <Text style={{ fontSize: 15.5, color: t.ink2 }}>{l}</Text>

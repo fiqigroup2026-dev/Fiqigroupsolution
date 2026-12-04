@@ -13,7 +13,7 @@
   display: inline-flex; align-items: center; gap: 10px;
   font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--mint);
 }
-.hm-kick b { font-family: "IBM Plex Mono", monospace; font-weight: 500; color: var(--gold); letter-spacing: .04em; }
+.hm-kick b { font-family: "IBM Plex Mono", monospace; font-weight: 500; color: #8a6417; letter-spacing: .04em; }
 .hm-rule { height: 1px; background: var(--hm-line); border: 0; margin: 0; }
 
 /* ------------------------------------------------------------------ hero */
@@ -96,6 +96,7 @@
 .hm-flow .hm-wrap { position: relative; }
 .hm-flow-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: end; }
 .hm-flow .hm-kick { color: #9dbcae; }
+.hm-flow .hm-kick b { color: #e0b862; }
 .hm-flow h2 { font-family: Spectral, Georgia, serif; font-size: clamp(32px, 4vw, 54px); line-height: 1.04; letter-spacing: -.022em; color: #fff; margin-top: 18px; font-weight: 600; }
 .hm-flow h2 em { font-style: italic; font-weight: 500; color: #e0b862; }
 .hm-flow-lede { font-size: 17px; line-height: 1.7; max-width: 52ch; }
@@ -131,7 +132,7 @@
   text-decoration: none; color: inherit; transition: background .25s ease;
 }
 .hm-row:hover { background: linear-gradient(90deg, rgba(240, 245, 242, 0), #f0f5f2 30%, rgba(240, 245, 242, 0)); }
-.hm-row-n { font-family: "IBM Plex Mono", monospace; font-size: 14px; color: #a87a22; }
+.hm-row-n { font-family: "IBM Plex Mono", monospace; font-size: 14px; color: #8a6417; }
 .hm-row h3 { font-family: Spectral, Georgia, serif; font-size: clamp(25px, 2.6vw, 34px); line-height: 1.1; font-weight: 600; letter-spacing: -.015em; color: var(--hm-ink); transition: color .2s ease; }
 .hm-row p { font-size: 15.5px; line-height: 1.6; color: var(--hm-mute); margin-top: 8px; max-width: 56ch; }
 .hm-row-img { position: relative; height: 128px; border-radius: 14px; overflow: hidden; }
@@ -200,7 +201,7 @@
   transition: border-color .2s ease, transform .25s cubic-bezier(.22, 1, .36, 1), box-shadow .25s ease;
 }
 .hm-way:hover { border-color: #9dbcae; transform: translateY(-3px); box-shadow: 0 26px 44px -32px rgba(20, 43, 35, .5); }
-.hm-way-n { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: #a87a22; }
+.hm-way-n { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: #8a6417; }
 .hm-way h3 { font-family: Spectral, Georgia, serif; font-size: 25px; font-weight: 600; }
 .hm-way p { font-size: 15px; line-height: 1.6; color: var(--hm-mute); }
 .hm-way b { margin-top: auto; padding-top: 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; color: #2f5a4b; }
@@ -208,6 +209,7 @@
 .hm-way-dark h3 { color: #fff; }
 .hm-way-dark p { color: rgba(255, 255, 255, .72); }
 .hm-way-dark b { color: #e0b862; }
+.hm-way-dark .hm-way-n { color: #e0b862; }
 
 /* ------------------------------------------------------- about (English) */
 .hm-en-link { margin-top: 18px; font-size: 14px; color: var(--hm-ink2); }
