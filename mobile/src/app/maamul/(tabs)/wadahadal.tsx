@@ -132,7 +132,7 @@ function Row({ x, last }: { x: Thread; last: boolean }) {
             {x.last_from === 'shaqaale' ? 'Adiga: ' : ''}{x.last_preview}
           </Text>
           {unread ? <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: t.pri, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' }}>{x.unread_staff}</Text></View> : null}
+            <Text style={{ color: t.onPri, fontSize: 11.5, fontWeight: '800' }}>{x.unread_staff}</Text></View> : null}
         </View>
       </View>
     </Pressable>

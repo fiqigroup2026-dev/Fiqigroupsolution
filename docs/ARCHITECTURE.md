@@ -82,6 +82,7 @@ read the tables and still expose only what they select.
 | `ololeyaasha.html` | `campaign_totals`, `fund_totals`, approved `expenses` | Every published campaign and its fund split | Draft campaigns, pending or rejected expenses |
 | `olole.html?olole=…` | `campaign_totals`, `contributions_public`, `expenses_public`, `fund_totals`, `campaign_updates_public`, `campaign_matches_public`, `org_settings` | Raised vs goal, donor names (or "Qof qarsoodi ah"), amounts, approved expenses with the **approver's name**, a "Wararka" timeline of updates, a live "every gift doubled" matching banner, 25/50/75% milestones, the three latest supporters, and a printable A4 poster with a QR code | Donor phone numbers, payment references, notes, beneficiaries |
 | `rasiid.html?r=…` | `receipt(token)` RPC | One receipt, found only by its unguessable token | Anonymous donor's name, all but the last 4 characters of the reference |
+| `bayaan.html?sannad=YYYY` | `donor_statement()` RPC (§4g) | A donor's gifts for the year: receipt numbers, totals per currency, by fund, Zakat. Built from their account, the receipts their browser kept, or (staff) their phone number after the `#` | Other donors' gifts; anonymous names from receipt links; the full phone number |
 | `caawimaad.html` | `submit_help_request`, `help_status` | A form to ask for help and a status check by reference | Everything about other requests |
 | `warbixin.html?sannad=YYYY` | Staff only (RLS) | The annual financial report: A4, print or PDF, with fund statement, monthly figures, zakat by category, approvals, reconciliation, community services and signature lines | — |
 | `taageer.html`, footer | `org_settings`, published zakat-eligible `campaigns` | Payment numbers the admin entered; a zakat calculator (nisab from Dejinta, or the visitor's gold price) linking to zakat-eligible campaigns with the amount prefilled | Nothing typed into the calculator leaves the browser |
@@ -363,6 +364,125 @@ made (`log_export`, `logExport` in `js/portal/data.js`). The app's staff
 workspace is behind the phone's own lock (`mobile/src/lib/staff-lock.tsx`).
 Third-party scripts are served from this site (`js/vendor`), and the CSP
 allows no others. Tests: `payment.test.mjs`.
+
+## 4f. Jobs that run on their own, and the error log
+
+`pg_cron` runs three jobs (migration `20261219090000`; times are UTC):
+
+| Job | When | What |
+|---|---|---|
+| `fiqi-retry-outbox` → `job_retry_outbox()` | every 10 minutes | If an email (fewer than 5 tries, under 3 days old) or a push (under a day old) is still waiting, ask `ogeysiis` to flush. Nothing waiting: no call. |
+| `fiqi-weekly-summary` → `job_weekly_summary()` | Saturday 05:00 (08:00 in Mogadishu) | Queue the `toddobaad` email once per ISO week. `ogeysiis` reads `week_summary()` and sends it to head office's `maamule`, `xisaabiye` and `guddi`. A week with nothing in it and nothing waiting sends nothing. Switch: Dejinta → Email. |
+| `fiqi-prune` → `job_prune()` | daily 00:30 | Delete error-log rows older than 60 days, and contact records older than two years (§4h). |
+| `fiqi-dues-reminders` → `job_dues_reminders()` | 1st of the month, 06:00 (09:00 in Mogadishu) | App reminder to each active member with the app whose month isn't recorded as paid. Once a month each (§4h). |
+| `fiqi-pledge-reminders` → `job_pledge_reminders()` | daily 06:00 | App reminder for a pledge made while signed in, once, when it falls due (§4h). |
+
+The jobs are plain functions, so the tests call them directly, and an administrator can
+run one by hand in the SQL editor (`select public.job_retry_outbox();`). To see the
+schedule and recent runs: `select * from cron.job;` and `select * from cron.job_run_details order by start_time desc limit 20;`.
+
+**Error log.** The site and portal (`js/supabase-client.js`) and the app
+(`mobile/src/lib/report-errors.ts`) send script errors to `log_client_error()`, which
+keeps one row per distinct error per day in `client_errors`, with a count. The function
+strips emails, phone numbers, sign-in tokens and query strings; the page or screen is
+kept, not who was using it. At most 300 distinct rows a day are added; after that only
+known errors are counted. Head office administrators read it in Dejinta → Nidaamka. No
+outside service is involved. Tests: `jobs.test.mjs`.
+
+## 4g. Donor statements
+
+A donor's gifts for one calendar year on one page. It lists every received gift with its
+receipt number, then totals per currency (USD and SOS are never added together), the
+split by fund, and the Zakat part. It is built by `donor_statement(year, tokens, phone)`
+(migration `20261220090000`), which returns JSON. There are three ways in:
+
+| Who | How | What they get |
+|---|---|---|
+| A signed-in donor | their session | gifts recorded to their account (`profile_id`), the same rows the contributions policy already shows them |
+| Anyone with receipt links | the receipt tokens their browser or phone kept, at most 200 | the gifts behind those receipts, which the links already open one by one. An anonymous gift's name stays hidden, as on its receipt. |
+| `xisaabiye` / `maamule` | a donor's phone number | that number's gifts, matched on the last nine digits so `+252 61…` and `061…` agree. A branch sees only its own. Each lookup goes in the audit log, with only the last four digits. |
+
+The name at the top is the account's name when every gift is the caller's own. Otherwise
+it is the name the gifts were recorded under, and only if they all agree. When they don't,
+each line shows its own name, so one person's name never heads someone else's gifts.
+
+Where it appears:
+
+- **Website:** `bayaan.html?sannad=YYYY`, an A4 sheet to print or save as PDF, in Somali
+  with English underneath.
+  - The site remembers receipt tokens in the browser (`js/my-receipts.js`) when someone
+    gives or opens a receipt. A staff member opening a donor's receipt doesn't count.
+  - The receipt page links to the year's statement.
+  - For staff, the phone number goes after the `#` (`bayaan.html?sannad=2026#tel=…`), so
+    it never reaches the server or its logs. The treasurer's copy has signature and stamp
+    lines.
+- **Portal:** Tabaruca → **Bayaan** (look a donor up by phone). Each receipt drawer also
+  has that donor's statement for the year. Members get **Bayaankayga**.
+- **App:** Akoonkayga → Deeqdayda → *Bayaanka deeqaha*, and a card on Saamaynta. "Wadaag
+  PDF" makes the same bilingual document with `expo-print` and opens the share sheet.
+
+Tests: `statement.test.mjs`.
+
+## 4h. Reminders, and who was contacted
+
+**The contact record.** `donor_contacts` (migration `20261221090000`) keeps one row for
+each receipt sent, reminder and thank-you, with who sent it and when. The portal's
+WhatsApp buttons write it through `log_contact(kind, contribution, member, phone,
+channel)`; the helpers are in `js/portal/contacts.js`.
+
+| Kind | What was sent | It needs |
+|---|---|---|
+| `rasiid` | the receipt link | a received gift |
+| `ballanqaad` | a pledge reminder | an open pledge |
+| `xubinnimo` | a dues reminder (for the current month) | a member |
+| `mahadsanid`, `war` | a thank-you; the latest news from the campaign they gave to | a phone number or a gift |
+
+How it behaves:
+
+- **Who can log:** only `xisaabiye` and `maamule`, signed in with 2FA, and only within
+  their branch. A double click counts as one contact.
+- **Who can read:** staff in that branch. The public and members see nothing.
+- **What counts as sent:** WhatsApp can't confirm a message went out, so pressing the
+  button counts. "Calaamadi" marks one sent another way, recorded with channel `kale`.
+- **App reminders:** the jobs below record their own rows, with channel `app`.
+- **Retention:** rows are deleted after two years by `job_prune()`.
+
+Where the portal uses it:
+
+- **Sugaya:** a new "Rasiidyo aan la dirin" list shows gifts recorded by hand in the
+  last 60 days whose receipt nobody has sent. Online donors are left out because they see
+  their receipt at once. Pledge reminders there show when they were last sent.
+- **Tabaruca:** a "Rasiid lama dirin" filter. Each row shows when its receipt went, and
+  the receipt drawer has "Calaamadi in la diray".
+- **Xubnaha:** each member shows when they were last reminded, including by the app.
+- **Bixiyayaasha:** a "Muddo aan bixin" filter lists donors with no gift for six months
+  or more. Each has a "War" button that sends the latest published news or proof from the
+  campaign they last gave to. The donor drawer logs thank-yous and pledge reminders.
+
+**WhatsApp links.** Every link now goes through `intlPhone()`, the same helper the help
+requests already used, so a number written `061…` opens as `252 61…`. Before this, the
+members, donors and receipt links used the digits as typed, and `wa.me` opened nothing
+for local numbers.
+
+**App reminders.** Two jobs queue push events. `_shared/push.ts` checks again at send
+time and skips the reminder if the month was paid or the pledge received in between.
+
+| Event | When | To | Opens |
+|---|---|---|---|
+| `xubinnimo` | 1st of the month | the member's phones | Aniga (dues) |
+| `ballanqaad` | the pledge's due date, catching up for 30 days | the donor's phones | the campaign |
+
+They can be switched off at two levels:
+
+- **Per phone:** a fifth switch, `xasuusin`, added to `push_clean_prefs`. Older apps that
+  don't know it leave it on.
+- **Organisation-wide:** head office can stop both jobs in Dejinta → Nidaamka, which sets
+  `org_settings.notify.xasuusin`. Saving the Email settings keeps that key.
+
+Members can't pay dues inside the app, so the dues reminder only reminds them. The
+treasurer still records each payment.
+
+Tests: `reminders.test.mjs`.
 
 ## 5. Files
 

@@ -11,7 +11,7 @@ import { useToast } from '@/ui/toast';
 function Pill({ emoji, label, n, on, onPress, dark }: { emoji: string; label: string; n: number; on: boolean; onPress: () => void; dark?: boolean }) {
   const t = useTheme();
   const bg = dark ? (on ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.12)') : on ? t.ink : t.surface2;
-  const fg = dark || on ? '#FFFFFF' : t.ink;
+  const fg = dark ? '#FFFFFF' : on ? t.onPri : t.ink;
   return (
     <Pressable accessibilityRole="button" aria-pressed={on} accessibilityLabel={`${label}${n ? `, ${n}` : ''}`} hitSlop={4} onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: Radius.pill, backgroundColor: bg,

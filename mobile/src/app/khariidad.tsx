@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Linking, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-import { Radius } from '@/constants/theme';
+import { Radius, type Palette } from '@/constants/theme';
 import { getMapPoints, type MapPoint, useLoad } from '@/lib/api';
 import { ago } from '@/lib/format';
 import { tr } from '@/lib/i18n';
@@ -29,10 +29,15 @@ function fit(points: MapPoint[]): Box {
   return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
 }
 
-const COLOR = { proof: '#0A0A0B', news: '#63636B', well: '#FFFFFF' } as const;
+/** Points and land, in light or dark: proof is the strongest mark, a well is a ring. */
+const mapColors = (t: Palette & { dark: boolean }) => ({
+  proof: t.ink, news: t.muted, well: t.bg,
+  sea: t.dark ? '#0A0A0B' : '#EEF1F4', served: t.dark ? '#2B2B2F' : '#FFFFFF', other: t.dark ? '#1E1E21' : '#F7F7F8', border: t.dark ? '#3F3F46' : '#C9CDD3',
+});
 
 export default function ProofMap() {
   const t = useTheme();
+  const COLOR = mapColors(t);
   const { data, loading } = useLoad(getMapPoints, [], 'khariidad', ['wells', 'updates', 'campaigns']);
   const [w, setW] = useState(0);
   const [sel, setSel] = useState<MapPoint | null>(null);
@@ -83,23 +88,23 @@ export default function ProofMap() {
         {([['all', tr('Dhammaan', 'All'), (data || []).length], ['proof', tr('Caddayn', 'Proof'), counts.proof], ['news', tr('War', 'News'), counts.news], ['well', tr('Ceelal', 'Wells'), counts.well]] as const).map(([v, l, n]) => (
           <Pressable key={v} onPress={() => { tap(); setKind(v); setSel(null); }} accessibilityRole="radio" aria-checked={kind === v}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: Radius.pill, backgroundColor: kind === v ? t.ink : t.surface2 }}>
-            <Text style={{ fontSize: 13.5, fontWeight: '600', color: kind === v ? '#FFFFFF' : t.ink }}>{l} · {n}</Text>
+            <Text style={{ fontSize: 13.5, fontWeight: '600', color: kind === v ? t.onPri : t.ink }}>{l} · {n}</Text>
           </Pressable>
         ))}
       </View>
 
       {loading ? <Skeleton h={360} r={Radius.xl} /> : (
-        <View onLayout={onLayout} style={{ borderRadius: Radius.xl, overflow: 'hidden', backgroundColor: '#EEF1F4' }}
+        <View onLayout={onLayout} style={{ borderRadius: Radius.xl, overflow: 'hidden', backgroundColor: COLOR.sea }}
           accessible accessibilityRole="image" accessibilityLabel={tr(`Khariidad: ${counts.proof} caddayn, ${counts.news} war, ${counts.well} ceel`, `Map: ${counts.proof} proofs, ${counts.news} news posts, ${counts.well} wells`)}>
           {w ? (
             <Svg width={w} height={h}>
-              <Rect x={0} y={0} width={w} height={h} fill="#EEF1F4" />
-              <G>{paths.map((p, i) => <Path key={i} d={p.d} fill={p.served ? '#FFFFFF' : '#F7F7F8'} stroke="#C9CDD3" strokeWidth={0.8} />)}</G>
+              <Rect x={0} y={0} width={w} height={h} fill={COLOR.sea} />
+              <G>{paths.map((p, i) => <Path key={i} d={p.d} fill={p.served ? COLOR.served : COLOR.other} stroke={COLOR.border} strokeWidth={0.8} />)}</G>
               {points.map((p) => {
                 const on = sel?.id === p.id;
                 return (
                   <G key={p.id} onPress={() => { tap(); setSel(p); }}>
-                    <Circle cx={sx(p.lon)} cy={sy(p.lat)} r={on ? 10 : 7} fill={COLOR[p.kind]} stroke={p.kind === 'well' ? '#0A0A0B' : '#FFFFFF'} strokeWidth={2} />
+                    <Circle cx={sx(p.lon)} cy={sy(p.lat)} r={on ? 10 : 7} fill={COLOR[p.kind]} stroke={p.kind === 'well' ? t.ink : t.bg} strokeWidth={2} />
                     <Circle cx={sx(p.lon)} cy={sy(p.lat)} r={16} fill="transparent" />
                   </G>
                 );
@@ -110,9 +115,9 @@ export default function ProofMap() {
       )}
 
       <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <Legend fill="#0A0A0B" label={tr('Caddayn: shaqo la dhammeeyay', 'Proof: work completed')} />
-        <Legend fill="#63636B" label={tr('War horumar', 'Progress news')} />
-        <Legend fill="#FFFFFF" ring label={tr('Ceel (diiwaanka)', 'Well (register)')} />
+        <Legend fill={COLOR.proof} label={tr('Caddayn: shaqo la dhammeeyay', 'Proof: work completed')} />
+        <Legend fill={COLOR.news} label={tr('War horumar', 'Progress news')} />
+        <Legend fill={COLOR.well} ring label={tr('Ceel (diiwaanka)', 'Well (register)')} />
       </View>
 
       {sel ? (
@@ -140,7 +145,7 @@ function Legend({ fill, label, ring }: { fill: string; label: string; ring?: boo
   const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: fill, borderWidth: ring ? 2 : 0, borderColor: '#0A0A0B' }} />
+      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: fill, borderWidth: ring ? 2 : 0, borderColor: t.ink }} />
       <Text style={{ fontSize: 12.5, color: t.ink2 }}>{label}</Text>
     </View>
   );

@@ -21,11 +21,12 @@ const EVENTS = [
   ['ansixin', 'Bog shakhsi ah ama eray taageero oo sugaya', 'Maamulaha.'],
   ['mutadawac', 'Mutadawac cusub', 'Maamulaha — xirfadaha, waqtiga iyo goobta.'],
   ['raacayaal', 'Warka ololaha ee dadka raacaya', 'Marka war horumar ah la daabaco, dadka xaqiijiyay inay raacayaan ololaha ayaa helaya — mid kasta xiriir uu ku joojin karo.'],
+  ['toddobaad', 'Warbixinta toddobaadka', 'Sabtida subaxa: maamulaha, xisaabiyaha iyo guddiga xafiiska dhexe — lacagta soo gashay iyo tii baxday, codsiyada cusub iyo waxa go’aan sugaya. Toddobaad aan waxba dhicin lama diro.'],
 ];
 const EVENT_LABEL = {
   codsi_cusub: 'Codsi cusub', codsi_la_helay: 'Xaqiijin codsade', codsi_xaalad: 'Xaaladda codsiga', fariin_cusub: 'Fariin cusub',
   kharash_sugaya: 'Kharash sugaya', ansixin_sugta: 'Ansixin sugta', tijaabo: 'Tijaabo', casuumaad: 'Casuumaad', furaha: 'Furo cusub',
-  mutadawac_cusub: 'Mutadawac cusub', raac_xaqiiji: 'Xaqiijin raacid', olole_war: 'Warka ololaha', wadahadal_cusub: 'Wada-hadal cusub',
+  mutadawac_cusub: 'Mutadawac cusub', raac_xaqiiji: 'Xaqiijin raacid', olole_war: 'Warka ololaha', wadahadal_cusub: 'Wada-hadal cusub', akoon: 'Akoon', lacag_beddel: 'Lambarrada lacagta', toddobaad: 'Warbixin toddobaad',
 };
 const STATUS = { 'sugaya': ['Sugaya', 'warn'], 'la diray': ['La diray', 'ok'], 'khalad': ['Khalad', 'bad'], 'la dhaafay': ['La dhaafay', 'mute'] };
 
@@ -72,7 +73,7 @@ function logTable(ctx) {
 
 export function emailSettings(ctx) {
   const s = store.settings || {};
-  const flags = { codsi: true, codsade: true, fariin: true, kharash: true, ansixin: true, mutadawac: true, raacayaal: true, ...(s.notify || {}) };
+  const flags = { codsi: true, codsade: true, fariin: true, kharash: true, ansixin: true, mutadawac: true, raacayaal: true, toddobaad: true, ...(s.notify || {}) };
   const failed = (store.outbox || []).filter((r) => r.status === 'khalad' || r.status === 'sugaya').length;
 
   /* ---- connection ---- */
@@ -125,7 +126,8 @@ export function emailSettings(ctx) {
       if (bad.length) return toast(`Iimayl khaldan: ${bad.join(', ')}`);
       b.disabled = true;
       try {
-        const notify = Object.fromEntries(Object.entries(boxes).map(([k, el]) => [k, el.checked]));
+        // Keep switches that live elsewhere (the app reminders in Nidaamka).
+        const notify = { ...(store.settings?.notify || {}), ...Object.fromEntries(Object.entries(boxes).map(([k, el]) => [k, el.checked])) };
         await write(supabase.from('org_settings').update({ notify, notify_extra: extra.value.trim() || null, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
         saved.replaceChildren(icon('check', 15), ' Waa la kaydiyay'); setTimeout(() => saved.replaceChildren(), 3000);
         await ctx.refreshQuiet();
@@ -140,4 +142,59 @@ export function emailSettings(ctx) {
     h('div', { class: 'fc-b' }, logTable(ctx)));
 
   return h('div', {}, conn, which, log);
+}
+
+/* ------------------------------------------------------------ Dejinta → Nidaamka */
+
+const JOB_ROW = 'display:grid;grid-template-columns:minmax(120px,150px) 1fr;align-items:start';
+const SOURCE = { site: 'Bogga', portal: 'Portalka', app: 'App-ka' };
+
+/**
+ * What runs on its own, and the errors people hit (public.client_errors): one row per
+ * distinct error per day with how many times it happened. Head office administrators only.
+ */
+export function systemPane(ctx) {
+  // The app reminders' switch (org_settings.notify.xasuusin, on unless turned off).
+  const remindOn = store.settings?.notify?.xasuusin !== false;
+  const remind = h('input', { type: 'checkbox', checked: remindOn, 'aria-label': 'Xasuusinta app-ka',
+    on: { change: async (e) => {
+      const el = e.currentTarget;
+      el.disabled = true;
+      try {
+        const notify = { ...(store.settings?.notify || {}), xasuusin: el.checked };
+        await write(supabase.from('org_settings').update({ notify, updated_at: new Date().toISOString(), updated_by: me.profile.id }).eq('id', 1));
+        if (store.settings) store.settings.notify = notify;
+        toast(el.checked ? 'Xasuusinta app-ka waa shidan tahay' : 'Xasuusinta app-ka waa la joojiyay');
+        await ctx?.refreshQuiet?.();
+      } catch (err) { el.checked = !el.checked; toast(err.message); }
+      finally { el.disabled = false; }
+    } } });
+  const jobs = h('div', { class: 'setcard' },
+    h('div', { class: 'fc-h' }, h('h2', { text: 'Shaqooyinka iskood u socda' }),
+      h('p', { text: 'Database-ku wuxuu waqti go’an u qabtaa shaqooyinkan — qofna uma baahna inuu riixo.' })),
+    h('div', { class: 'fc-b' }, h('div', { class: 'olist' },
+      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: '10-kii daqiiqoba' }), h('span', { text: 'Email ama ogeysiis app oo aan gaarin ayaa mar kale la isku dayaa (ilaa 5 jeer).' })),
+      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Sabtida 08:00' }), h('span', { text: 'Warbixinta toddobaadka ayaa loo diraa maamulka xafiiska dhexe (Dejinta → Email si loo joojiyo).' })),
+      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Bisha 1-deeda 09:00' }), h('span', { text: 'Xubnaha app-ka haysta ee aan bishan bixin waxaa loo diraa xasuusin xubinnimo — hal mar bishii.' })),
+      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Maalin kasta 09:00' }), h('span', { text: 'Ballanqaad la sameeyay iyadoo la soo galay: hal xasuusin app ah marka waqtigiisu yimaado.' })),
+      h('div', { class: 'olist-row', style: JOB_ROW }, h('b', { text: 'Maalin kasta' }), h('span', { text: 'Khaladaadka ka da’ weyn 60 maalmood waa la tirtiraa; diiwaanka xiriirka (rasiidyada la diray, xasuusinta) ka da’ weyn laba sano.' }))),
+      h('label', { class: 'chk', style: 'margin-top:14px;display:flex;gap:10px;align-items:flex-start' }, remind,
+        h('span', {}, h('b', { text: 'Xasuusinta app-ka (xubinnimada iyo ballanqaadka)' }),
+          h('small', { style: 'display:block;color:var(--app-mute)', text: 'Marka la joojiyo, labada xasuusin ee kor ku xusan ma baxaan. Qof kasta wuxuu sidoo kale ka joojin karaa taleefankiisa.' })))));
+
+  const rows = store.clientErrors || [];
+  const list = rows.length
+    ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+        h('thead', {}, h('tr', {}, ['Ugu dambeysay', 'Jeer', 'Meesha', 'Khaladka'].map((x) => h('th', { text: x })))),
+        h('tbody', {}, rows.slice(0, 60).map((r) => h('tr', {},
+          h('td', {}, h('b', { text: ago(r.last_at) }), h('span', { class: 'sub', text: soDate(r.day) })),
+          h('td', { class: 'num', text: String(r.hits) }),
+          h('td', {}, tag(SOURCE[r.source] || r.source, r.source === 'app' ? 'info' : 'mute'), h('span', { class: 'sub', text: [r.where_at, r.app_version].filter(Boolean).join(' · ') || '—' })),
+          h('td', {}, h('span', { text: r.message }), r.detail ? h('details', {}, h('summary', { class: 'sub', style: 'cursor:pointer', text: 'Faahfaahin' }), h('pre', { style: 'white-space:pre-wrap;font-size:12px;margin:6px 0 0', text: r.detail })) : null))))))
+    : empty({ ic: 'check', title: 'Khalad lama soo sheegin', text: 'Marka qof khalad kala kulmo bogga, portalka ama app-ka, halkan ayuu ka muuqanayaa — magac, iimayl iyo taleefan la’aan.' });
+  const log = h('div', { class: 'setcard' },
+    h('div', { class: 'fc-h' }, h('h2', { text: 'Khaladaadka dadku la kulmeen' }),
+      h('p', { text: 'Bogga, portalka iyo app-ka ayaa si toos ah u soo sheega khaladaadka. Khalad kasta hal mar maalintii ayuu muuqdaa, iyo inta jeer ee dhacay. Iimaylada, lambarrada iyo furayaasha waa laga saaraa.' })),
+    h('div', { class: 'fc-b' }, list));
+  return h('div', {}, jobs, log);
 }

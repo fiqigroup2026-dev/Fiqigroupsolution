@@ -142,11 +142,12 @@ function Settings({ g, onSaved, onError }: { g: Thread; onSaved: () => void; onE
 }
 
 function Toggle({ label, hint, value, onChange, color }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void; color: string }) {
+  const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: '600', fontSize: 15 }}>{label}</Text>
-        <Text style={{ fontSize: 13, color: '#64736B' }}>{hint}</Text>
+        <Text style={{ fontWeight: '600', fontSize: 15, color: t.ink }}>{label}</Text>
+        <Text style={{ fontSize: 13, color: t.muted }}>{hint}</Text>
       </View>
       <Switch value={value} onValueChange={onChange} trackColor={{ true: color }} accessibilityLabel={label} />
     </View>

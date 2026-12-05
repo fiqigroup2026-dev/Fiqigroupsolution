@@ -96,8 +96,8 @@ export default function TenNights() {
           {AMOUNTS.map((a) => (
             <Pressable key={a} onPress={() => { tap(); setAmount(a); }} accessibilityRole="radio" aria-checked={amount === a}
               style={{ flex: 1, height: 64, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: amount === a ? t.ink : t.surface2 }}>
-              <Text style={{ fontSize: 18, fontWeight: '700', color: amount === a ? '#FFFFFF' : t.ink }}>${a}</Text>
-              <Text style={{ fontSize: 11.5, color: amount === a ? 'rgba(255,255,255,0.75)' : t.muted }}>${a * season.nights}</Text>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: amount === a ? t.onPri : t.ink }}>${a}</Text>
+              <Text style={{ fontSize: 11.5, color: amount === a ? t.onPri2 : t.muted }}>${a * season.nights}</Text>
             </Pressable>
           ))}
         </View>
@@ -111,7 +111,7 @@ export default function TenNights() {
             return (
               <Pressable key={c.slug} onPress={() => { tap(); setSlug(c.slug); }} accessibilityRole="radio" aria-checked={on}
                 style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: Radius.pill, backgroundColor: on ? t.ink : t.surface2 }}>
-                <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: on ? '#FFFFFF' : t.ink, maxWidth: 240 }}>{c.title}</Text>
+                <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: on ? t.onPri : t.ink, maxWidth: 240 }}>{c.title}</Text>
               </Pressable>
             );
           })}

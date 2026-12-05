@@ -19,6 +19,10 @@
  *                birth, an achievement) → the same phones
  *   ururiye      to a personal fundraiser's owner: the page was approved, or
  *                someone gave through it
+ *   xubinnimo    to a member on the 1st: this month's dues aren't recorded
+ *                yet (skipped if they were paid since it was queued)
+ *   ballanqaad   to a donor whose pledge (made while signed in) falls due
+ *                (skipped if it was received or cancelled meanwhile)
  * Every phone can switch each kind off (push_devices.prefs). A phone Expo
  * reports as gone (DeviceNotRegistered) is switched off.
  *
@@ -27,7 +31,7 @@
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.118.0';
 
-type Row = { id: number; event: 'war' | 'olole_cusub' | 'codsi' | 'fariin' | 'munaasabad' | 'codbixin' | 'ogeysiis_bulsho' | 'ururiye'; ref_id: string; detail: string | null };
+type Row = { id: number; event: 'war' | 'olole_cusub' | 'codsi' | 'fariin' | 'munaasabad' | 'codbixin' | 'ogeysiis_bulsho' | 'ururiye' | 'xubinnimo' | 'ballanqaad'; ref_id: string; detail: string | null };
 type Device = { id: string; token: string };
 type Message = { title: string; body: string; url: string; channel: 'war' | 'codsi' | 'fariin' };
 
@@ -41,6 +45,13 @@ const STATUS: Record<string, string> = {
 };
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+const MONTHS = ['Janaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luulyo', 'Agoosto', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Disembar'];
+const amount = (n: number | string, cur: string) => {
+  const v = Number(n || 0);
+  const s = v.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
+  return cur === 'SOS' ? `${s} SOS` : `$${s}`;
+};
+const addMonth = (iso: string) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 10); };
 
 /** Active phones, optionally only those that keep this kind of notification on. */
 async function devices(admin: SupabaseClient, pref: string, filter: (q: any) => any): Promise<Device[]> {
@@ -117,6 +128,45 @@ async function compose(admin: SupabaseClient, row: Row): Promise<{ to: Device[];
     if (row.detail === 'ansixin') return { to, msg: { title: 'Boggaaga waa la ansixiyay 🎉', body: clip(`${f.title} — hadda wadaag xiriirka.`, 150), url, channel: 'war' } };
     const amount = Number(String(row.detail || '').replace(/^deeq:/, ''));
     return { to, msg: { title: 'Deeq cusub boggaaga', body: clip(`${Number.isFinite(amount) ? `${amount} · ` : ''}${f.title}`, 150), url, channel: 'war' } };
+  }
+
+  if (row.event === 'xubinnimo') {
+    const { data: m } = await admin.from('members').select('id, profile_id, monthly_amount, currency, joined_on, is_active').eq('id', row.ref_id).maybeSingle();
+    if (!m?.is_active || !m.profile_id || !/^\d{4}-\d{2}$/.test(row.detail || '')) return null;
+    const month = `${row.detail}-01`;
+    const { data: paid } = await admin.from('contributions').select('period').eq('member_id', m.id).eq('status', 'la helay').not('period', 'is', null).limit(2000);
+    const have = new Set((paid || []).map((x: { period: string }) => String(x.period).slice(0, 10)));
+    if (have.has(month)) return null;                       // paid since the reminder was queued
+    let owed = 0;
+    for (let d = String(m.joined_on).slice(0, 7) + '-01', i = 0; d <= month && i < 240; d = addMonth(d), i++) if (!have.has(d)) owed++;
+    const to = await devices(admin, 'xasuusin', (q) => q.eq('profile_id', m.profile_id));
+    const each = amount(m.monthly_amount, m.currency);
+    const name = MONTHS[Number(row.detail!.slice(5, 7)) - 1];
+    return {
+      to,
+      msg: {
+        title: `Xubinnimada ${name}`,
+        body: owed > 1
+          ? `${each} bishan · ${owed} bilood oo aan weli la diiwaan gelin (${amount(owed * Number(m.monthly_amount), m.currency)}). Haddii aad bixisay, mahadsanid — xisaabiyaha ayaa diiwaan gelinaya.`
+          : `${each} bishan. Haddii aad horay u bixisay, mahadsanid — xisaabiyaha ayaa diiwaan gelinaya.`,
+        url: '/aniga', channel: 'war',
+      },
+    };
+  }
+
+  if (row.event === 'ballanqaad') {
+    const { data: c } = await admin.from('contributions').select('id, profile_id, amount, currency, status, campaign_id').eq('id', row.ref_id).maybeSingle();
+    if (!c?.profile_id || c.status !== 'ballanqaad') return null;   // received or cancelled since
+    const { data: k } = await admin.from('campaigns').select('slug, title, is_published').eq('id', c.campaign_id).maybeSingle();
+    const to = await devices(admin, 'xasuusin', (q) => q.eq('profile_id', c.profile_id));
+    return {
+      to,
+      msg: {
+        title: 'Ballanqaadkaaga',
+        body: clip(`${amount(c.amount, c.currency)} · ${k?.title || 'ololaha'} — waqtigii la ballamay waa la gaaray. Haddii aad bixisay, mahadsanid.`, 170),
+        url: k?.is_published ? `/olole/${k.slug}` : '/aniga', channel: 'war',
+      },
+    };
   }
 
   if (row.event === 'codsi') {

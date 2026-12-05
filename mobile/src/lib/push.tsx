@@ -36,8 +36,9 @@ function notif(): N | null {
   return mod;
 }
 
-export type PushPrefs = { war: boolean; olole_cusub: boolean; codsi: boolean; fariin: boolean };
-export const DEFAULT_PREFS: PushPrefs = { war: true, olole_cusub: true, codsi: true, fariin: true };
+/** xasuusin: reminders about my own dues and pledges (sent only while signed in). */
+export type PushPrefs = { war: boolean; olole_cusub: boolean; codsi: boolean; fariin: boolean; xasuusin: boolean };
+export const DEFAULT_PREFS: PushPrefs = { war: true, olole_cusub: true, codsi: true, fariin: true, xasuusin: true };
 type Saved = { token: string; prefs: PushPrefs; follows: string[]; at: number };
 
 export const pushSaved = () => getPref<Saved | null>('push', null);

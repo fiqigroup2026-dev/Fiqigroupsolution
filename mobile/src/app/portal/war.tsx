@@ -171,7 +171,7 @@ export default function PostNews() {
           {(camps || []).slice(0, 12).map((c) => (
             <Pressable key={c.id} onPress={() => { tap(); setCamp(c.id); }} accessibilityRole="radio" aria-checked={chosen === c.id}
               style={{ paddingHorizontal: 13, paddingVertical: 8, borderRadius: Radius.pill, backgroundColor: chosen === c.id ? t.ink : t.surface2 }}>
-              <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '600', color: chosen === c.id ? '#FFFFFF' : t.ink, maxWidth: 240 }}>{c.title}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '600', color: chosen === c.id ? t.onPri : t.ink, maxWidth: 240 }}>{c.title}</Text>
             </Pressable>
           ))}
         </View>

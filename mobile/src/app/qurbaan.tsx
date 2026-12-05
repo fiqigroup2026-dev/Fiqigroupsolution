@@ -134,8 +134,8 @@ export default function Qurbani() {
             return (
               <Pressable key={o.label + i} onPress={() => { tap(); setPick(i); }} accessibilityRole="radio" aria-checked={on}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, borderRadius: Radius.lg, backgroundColor: on ? t.ink : t.surface2 }}>
-                <Text style={{ flex: 1, fontSize: 15.5, fontWeight: '600', color: on ? '#FFFFFF' : t.ink }}>{o.label}</Text>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: on ? '#FFFFFF' : t.ink, fontVariant: ['tabular-nums'] }}>{money(o.amount, camp.currency)}</Text>
+                <Text style={{ flex: 1, fontSize: 15.5, fontWeight: '600', color: on ? t.onPri : t.ink }}>{o.label}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: on ? t.onPri : t.ink, fontVariant: ['tabular-nums'] }}>{money(o.amount, camp.currency)}</Text>
               </Pressable>
             );
           })}

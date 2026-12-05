@@ -18,6 +18,7 @@ const ROWS = (): [keyof PushPrefs, string, string][] => [
   ['olole_cusub', tr('Wax cusub oo dalkaaga', 'New in your country'), tr('Mashaariic cusub, munaasabado, codbixin iyo ogeysiisyada bulshada', 'New projects, events, polls and community notices')],
   ['codsi', tr('Codsigayga caawimaadda', 'My help request'), tr('Marka xaaladda codsigaagu isbeddesho', 'When your request’s status changes')],
   ['fariin', 'Fariimaha', tr('Fariimaha gaarka ah, kooxaha iyo jawaabaha ururka', 'Direct messages, groups and replies from the organisation')],
+  ['xasuusin', tr('Xasuusinta', 'Reminders'), tr('Xubinnimadaada bisha kasta iyo ballanqaadkaaga marka waqtigiisu yimaado — marka aad soo gashan tahay', 'Your monthly dues, and a pledge when it falls due — while you are signed in')],
 ];
 
 const MONTHS = ['Janaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luulyo', 'Agoosto', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Disembar'];
@@ -61,7 +62,7 @@ export default function Notifications() {
                 <Text style={{ fontSize: 16, color: t.ink }}>{title}</Text>
                 <Text style={{ fontSize: 13.5, color: t.muted, lineHeight: 19 }}>{sub}</Text>
               </View>
-              <Switch value={prefs[k]} onValueChange={(v) => flip(k, v)} accessibilityLabel={title} />
+              <Switch value={prefs[k] !== false} onValueChange={(v) => flip(k, v)} accessibilityLabel={title} />
             </View>
           ))}
         </View>

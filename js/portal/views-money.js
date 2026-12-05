@@ -19,6 +19,7 @@ import {
   uploadFile, receiptLink, coverUrl, RECEIPT_PREFIX, monthlyRaised, cumulative, knownDonors, parseMoneySms, countryName, saveEdit,
 } from './data.js';
 import { columns, segmented, area, paired, FUND_COLOR, FUND_ORDER } from './charts.js';
+import { contactNote, logContact, phoneKey, pledgeReminded, receiptSent, receiptText, unsentReceipts, waHref } from './contacts.js';
 
 const fmtMoney = (v) => money(v);
 
@@ -641,11 +642,15 @@ function closeForm(c, ctx) {
 /* CONTRIBUTIONS                                                       */
 /* =================================================================== */
 
+/** Open the gifts page on the receipts nobody has sent (from Sugaya). */
+export function showUnsentReceipts() { F.contributions.status = 'unsent'; }
+
 export function contributions(ctx) {
   const f = F.contributions;
   const all = can.staff() ? store.contributions : store.contributions.filter((c) => c.profile_id === me.profile.id);
+  const unsent = can.record() ? new Set(unsentReceipts().map((c) => c.id)) : new Set();
   const list = all.filter((c) =>
-    (f.status === 'all' || c.status === f.status) &&
+    (f.status === 'all' || (f.status === 'unsent' ? unsent.has(c.id) : c.status === f.status)) &&
     (!f.campaign || c.campaign_id === f.campaign) &&
     (!f.fund || c.fund === f.fund) &&
     (!f.q || `${c.donor_name} ${c.reference || ''} ${c.donor_phone || ''}`.toLowerCase().includes(f.q.toLowerCase())));
@@ -653,6 +658,8 @@ export function contributions(ctx) {
   const actions = [];
   if (can.record()) actions.push(btn('Diiwaan geli tabaruc', 'pri', () => store.campaigns.length ? contributionForm(null, ctx) : campaignForm(null, ctx), { icon: 'plus' }));
   if (can.staff() && all.length) actions.unshift(btn('CSV', 'sec', () => exportContributions(list), { icon: 'download' }));
+  if (can.record() && all.length) actions.unshift(btn('Bayaan', 'sec', () => statementDrawer(), { icon: 'report', title: 'Bayaanka sannadka ee bixiye' }));
+  if (!can.staff()) actions.push(h('a', { class: 'b b-sec', href: `bayaan.html?sannad=${new Date().getFullYear()}`, target: '_blank', rel: 'noopener' }, icon('report', 16), 'Bayaankayga'));
 
   if (!all.length) {
     return {
@@ -669,7 +676,8 @@ export function contributions(ctx) {
 
   const n = (s) => all.filter((c) => c.status === s).length;
   const toolbar = h('div', { class: 'bar' },
-    seg([['all', 'Dhammaan', all.length], ['la helay', 'La helay', n('la helay')], ['ballanqaad', 'Ballanqaad', n('ballanqaad')], ['la joojiyay', 'La joojiyay', n('la joojiyay')]],
+    seg([['all', 'Dhammaan', all.length], ['la helay', 'La helay', n('la helay')], ['ballanqaad', 'Ballanqaad', n('ballanqaad')], ['la joojiyay', 'La joojiyay', n('la joojiyay')],
+      ...(unsent.size || f.status === 'unsent' ? [['unsent', 'Rasiid lama dirin', unsent.size]] : [])],
       f.status, (v) => { f.status = v; ctx.rerender(); }),
     searchBox('Magac, tixraac, taleefan…', (e) => { f.q = e.target.value; ctx.rerenderSoft(); }),
     campaignFilter(f.campaign, (v) => { f.campaign = v; ctx.rerender(); }),
@@ -706,10 +714,11 @@ function contributionTable(list, ctx, { compact } = {}) {
       h('td', {}, c.method, c.source === 'waafipay' ? ' ' : null, c.source === 'waafipay' ? tag('Online', 'info') : null,
         c.reference ? h('span', { class: 'sub', text: c.reference }) : null),
       h('td', {}, tag(CONTRIB_STATUS.find((s) => s[0] === c.status)?.[1] || c.status, CON_TAG[c.status] || 'mute'),
+        compact ? null : c.status === 'la helay' ? contactNote(receiptSent(c), 'Rasiid') : c.status === 'ballanqaad' ? contactNote(pledgeReminded(c)) : null,
         c.status === 'ballanqaad' && c.due_on ? h('span', { class: 'sub', style: overdue(c) ? 'color:#8f2f22' : '', text: overdue(c) ? `Dhacay ${soDate(c.due_on)}` : `Waqtiga: ${soDate(c.due_on)}` }) : null),
       h('td', { class: 'r num pos', text: money(c.amount, c.currency) }),
       compact ? null : h('td', { class: 'acts' },
-        c.status === 'la helay' && c.receipt_token ? btn('Rasiid', 'sec', () => receiptDrawer(c), { sm: true, icon: 'receipt', title: 'Rasiidka bixiyaha' }) : null,
+        c.status === 'la helay' && c.receipt_token ? btn('Rasiid', 'sec', () => receiptDrawer(c, ctx), { sm: true, icon: 'receipt', title: 'Rasiidka bixiyaha' }) : null,
         c.status === 'ballanqaad' && can.record() ? btn('La helay', 'ok', () => receivePledge(c, ctx), { sm: true, icon: 'check', title: 'Ballanqaadkan waa la bixiyay' }) : null,
         can.record() ? btn('', 'ghost', () => contributionForm(c, ctx), { sm: true, icon: 'edit', title: 'Wax ka bedel' }) : null,
         can.admin() && c.source !== 'waafipay' ? btn('', 'ghost', () => confirmStep({
@@ -899,18 +908,57 @@ function smsBox({ amount, cur, ref, phone, method }) {
 }
 
 /** A donor's receipt: open it, copy the link, or send it by WhatsApp. */
-function receiptDrawer(c) {
-  const url = `${location.href.replace(/maamulka\.html.*$/, '')}rasiid.html?r=${c.receipt_token}`;
+function receiptDrawer(c, ctx) {
+  const { url, text } = receiptText(c, money);
   const digits = String(c.donor_phone || '').replace(/\D/g, '');
-  const text = `Asc ${c.donor_name}, mahadsanid. Rasiidka tabarucaaga ${money(c.amount, c.currency)}: ${url} — ${store.settings?.org_name || 'Fiqi Group'}`;
+  const hasPhone = Boolean(phoneKey(c.donor_phone));
+  // Who sent it and when; filled in again after a send from here.
+  const sent = h('div', {});
+  const showSent = () => sent.replaceChildren(receiptSent(c) ? contactNote(receiptSent(c), 'La diray')
+    : h('span', { class: 'sub', text: hasPhone ? 'Weli looma dirin bixiyaha.' : 'Taleefan lama diiwaan gelin — koobi xiriirka oo u dir si kale.' }));
+  const record = async (channel) => { const r = await logContact('rasiid', { contribution: c.id, channel }); if (r) { showSent(); ctx?.rerenderSoft?.(); } };
+  showSent();
   openDrawer({
     title: 'Rasiidka', sub: `${c.donor_name} · ${money(c.amount, c.currency)}`, hideSubmit: true, cancel: 'Xir',
     body: h('div', { style: 'display:grid;gap:14px' },
       fld('Xiriirka rasiidka', inp({ value: url, readonly: true, on: { focus: (e) => e.target.select() } }), 'Qofkii xiriirkan haysta ayaa furi kara — u dir bixiyaha oo keliya.'),
+      can.staff() ? sent : null,
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
         h('a', { class: 'b b-sec', href: url, target: '_blank', rel: 'noopener' }, icon('ext', 16), 'Fur'),
         btn('Koobi', 'sec', async () => { try { await navigator.clipboard.writeText(url); toast('Waa la koobiyeeyay'); } catch { toast('Ka koobi sanduuqa'); } }, { icon: 'link' }),
-        h('a', { class: 'b b-pri', target: '_blank', rel: 'noopener', href: `https://wa.me/${digits.length >= 7 ? digits : ''}?text=${encodeURIComponent(text)}` }, icon('send', 16), digits.length >= 7 ? 'U dir WhatsApp' : 'Wadaag WhatsApp'))),
+        can.record() && digits.length >= 7 ? h('a', { class: 'b b-sec', href: `bayaan.html?sannad=${String(c.received_on).slice(0, 4)}#tel=${digits}`, target: '_blank', rel: 'noopener', title: 'Tabarucyada bixiyahan ee sannadkan oo dhan' }, icon('report', 16), `Bayaanka ${String(c.received_on).slice(0, 4)}`) : null,
+        hasPhone
+          ? h('a', { class: 'b b-pri', target: '_blank', rel: 'noopener', href: waHref(c.donor_phone, text, c.country), on: { click: () => { if (can.record()) record('whatsapp'); } } }, icon('send', 16), 'U dir WhatsApp')
+          : h('a', { class: 'b b-pri', target: '_blank', rel: 'noopener', href: `https://wa.me/?text=${encodeURIComponent(text)}` }, icon('send', 16), 'Wadaag WhatsApp'),
+        can.record() ? btn('Calaamadi in la diray', 'ghost', () => record('kale'), { icon: 'check', title: 'Waxaan u diray si kale (SMS, gacan)' }) : null)),
+  });
+}
+
+/**
+ * A donor's giving statement for a year, found by phone number (treasurer or
+ * administrator). Most donors give over mobile money with no account, so this
+ * is how they get one. The number travels after the # (never to the server's
+ * logs); the database matches the last nine digits and logs the lookup.
+ */
+function statementDrawer() {
+  const listId = 'stmt-' + Math.random().toString(36).slice(2, 8);
+  const donors = knownDonors().filter((d) => d.phone);
+  const phone = inp({ type: 'tel', maxlength: 32, placeholder: '+252 61…', list: listId, autocomplete: 'off' });
+  const years = [...new Set([new Date().getFullYear(), ...store.contributions.map((c) => Number(String(c.received_on).slice(0, 4)))])]
+    .filter(Boolean).sort((a, b) => b - a);
+  const year = sel(years.map((y) => [String(y), String(y)]), String(years[0]));
+  openDrawer({
+    title: 'Bayaanka bixiyaha', sub: 'Tabarucyada bixiye sannad gudihiis, hal warqad — daabac ama keydi PDF, kadib u dir.', icon: 'report', submit: 'Fur bayaanka',
+    body: h('div', { style: 'display:grid;gap:14px' },
+      fld('Taleefanka bixiyaha', phone, 'Qaab kasta (+252 61…, 061…): 9-ka god ee ugu dambeeya ayaa la isbarbar dhigaa.'),
+      h('datalist', { id: listId }, donors.map((d) => h('option', { value: d.phone }, d.name))),
+      fld('Sannadka', year),
+      h('p', { class: 'muted', style: 'font-size:13px;margin:0', text: 'Raadin kasta waxay ku qoran tahay taariikhda isbeddelka.' })),
+    onSubmit() {
+      const digits = phone.value.replace(/\D/g, '');
+      if (digits.length < 7) throw new Error('Geli lambarka taleefanka oo dhan.');
+      window.open(`bayaan.html?sannad=${year.value}#tel=${digits}`, '_blank', 'noopener');
+    },
   });
 }
 

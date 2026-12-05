@@ -67,8 +67,8 @@ export const store = {
   campaigns: [], contributions: [], expenses: [], beneficiaries: [],
   profiles: [], invites: [], audit: [], messages: [], invitations: [],
   wells: [], intents: [], updates: [], members: [], matches: [], countries: [], events: [], rsvps: [], roleRequests: [],
-  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], polls: [], pollResults: [], notices: [], comments: [], fundraiserPosts: [], outbox: [], volunteers: [], followers: [], notes: [],
-  payChanges: [],
+  cases: [], accounts: [], transfers: [], checks: [], closed: [], fundraisers: [], support: [], polls: [], pollResults: [], notices: [], comments: [], fundraiserPosts: [], outbox: [], clientErrors: [], volunteers: [], followers: [], notes: [],
+  payChanges: [], contacts: [],
   settings: null, loadedAt: null,
 };
 
@@ -100,6 +100,8 @@ export async function loadAll(only = null) {
     members: () => q(supabase.from('members').select('*').order('full_name')),
   };
   if (staff) {
+    // Who was contacted (receipts sent, reminders, thank-yous): the last two years, newest first.
+    jobs.contacts = () => qAll(() => supabase.from('donor_contacts').select('*').order('at', { ascending: false }).order('id'));
     jobs.beneficiaries = () => qAll(() => supabase.from('beneficiaries').select('*').order('created_at', { ascending: false }).order('id'));
     jobs.profiles = () => q(supabase.from('profiles').select('id, full_name, phone, role, is_active, created_at, branch').order('full_name'));
     jobs.audit = () => q(supabase.from('audit_log').select('*').order('at', { ascending: false }).limit(400));
@@ -130,6 +132,7 @@ export async function loadAll(only = null) {
   if (admin) {
     jobs.invites = () => q(supabase.from('user_invites').select('*').order('created_at', { ascending: false }));
     jobs.outbox = () => q(supabase.from('email_outbox').select('*').order('created_at', { ascending: false }).limit(60));
+    jobs.clientErrors = () => q(supabase.from('client_errors').select('*').order('last_at', { ascending: false }).limit(100));
     jobs.roleRequests = () => q(supabase.from('role_requests').select('*').order('created_at', { ascending: false }).limit(200));
     jobs.payChanges = () => q(supabase.from('payment_change_requests').select('*').order('created_at', { ascending: false }).limit(100));
   }
@@ -149,7 +152,7 @@ export async function loadAll(only = null) {
  */
 export const AREA_KEYS = {
   campaigns: ['campaigns', 'audit'],
-  money: ['contributions', 'expenses', 'matches', 'audit'],
+  money: ['contributions', 'expenses', 'matches', 'contacts', 'audit'],
   updates: ['updates', 'comments', 'audit'],
   events: ['events', 'rsvps', 'audit'],
   community: ['fundraisers', 'support', 'polls', 'pollResults', 'notices', 'fundraiserPosts', 'audit'],

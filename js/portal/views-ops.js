@@ -11,17 +11,18 @@ import {
   campaignTitle, personName, sum, received, pendingExpenses, newMessages, pendingWells,
   fundMoney, downloadCsv, logExport,
 } from './data.js';
-import { decide, activityRow, receivePledge, overdue } from './views-money.js';
+import { decide, activityRow, receivePledge, overdue, showUnsentReceipts } from './views-money.js';
 import { proofsToConfirm, updateCard } from './views-updates.js';
 import { openCases, moderationPanel, CASE_STATUS, followUpsDue } from './views-cases.js';
 import { newVolunteers } from './views-volunteers.js';
 import { onlineSettings, cardSettings } from './views-online.js';
-import { emailSettings } from './views-email.js';
+import { emailSettings, systemPane } from './views-email.js';
 import { countriesPane } from './views-countries.js';
 import { PAY_FIELDS, openPayChanges, payChangeCard, payChangesForMe, pendingNotice, requestPayChange } from './pay-changes.js';
+import { contactNote, donorContacted, markButton, pledgeReminded, receiptText, unsentReceipts, waButton, waHref } from './contacts.js';
 
 const F = {
-  donors: { q: '', sort: 'total' },
+  donors: { q: '', sort: 'total', show: 'all' },
   beneficiaries: { q: '', campaign: '' },
   wells: { status: 'pending', q: '' },
   messages: { status: 'new', tab: 'fariimo' },
@@ -29,10 +30,8 @@ const F = {
   settings: { section: 'urur' },
 };
 
-const waLink = (phone, text) => {
-  const digits = String(phone || '').replace(/\D/g, '');
-  return `https://wa.me/${digits.length >= 7 ? digits : ''}?text=${encodeURIComponent(text)}`;
-};
+// International form: wa.me opens nothing for a number written 061…
+const waLink = (phone, text, country) => waHref(phone, text, country);
 const days = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 864e5));
 const orgName = () => store.settings?.org_name || 'Fiqi Group';
 
@@ -96,16 +95,32 @@ export function inbox(ctx) {
         h('span', { class: 'todo-n', style: overdue(p) ? 'background:#f8ebe9;color:#8f2f22' : '', title: p.due_on ? 'Waqtiga la ballamay' : 'Maalmaha la sugayay',
           text: p.due_on ? (overdue(p) ? `+${days(p.due_on)}m` : soDate(p.due_on).split(' ').slice(0, 2).join(' ')) : `${days(p.received_on)}m` }),
         h('span', { style: 'flex:1;min-width:0' }, h('b', { text: `${p.donor_name} · ${money(p.amount, p.currency)}` }),
-          h('small', { text: [campaignTitle(p.campaign_id), p.due_on ? (overdue(p) ? `waqtigii wuu dhaafay ${days(p.due_on)} maalin` : `waxaa la ballamay ${soDate(p.due_on)}`) : 'waqti lama sheegin'].join(' · ') })),
+          h('small', { text: [campaignTitle(p.campaign_id), p.due_on ? (overdue(p) ? `waqtigii wuu dhaafay ${days(p.due_on)} maalin` : `waxaa la ballamay ${soDate(p.due_on)}`) : 'waqti lama sheegin'].join(' · ') }),
+          contactNote(pledgeReminded(p), 'La xasuusiyay')),
         h('span', { style: 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end' },
           can.record() ? btn('La helay', 'ok', () => receivePledge(p, ctx), { sm: true, icon: 'check' }) : null,
           p.donor_phone
-            ? h('a', { class: 'b b-sec b-sm', target: '_blank', rel: 'noopener', href: waLink(p.donor_phone, `Asc ${p.donor_name}, waxaan kuu xasuusinaynaa ballanqaadkaagii ${money(p.amount, p.currency)} ee ololaha "${campaignTitle(p.campaign_id)}"${p.due_on ? ` (waqtiga: ${soDate(p.due_on)})` : ''}. Haddii aad horay u bixisay, noo soo dir tixraaca SMS-ka. Mahadsanid — ${orgName()}.`) }, icon('send', 15), 'Xasuusi')
+            ? waButton({ phone: p.donor_phone, country: p.country, kind: 'ballanqaad', contribution: p.id, label: 'Xasuusi', ctx,
+                text: `Asc ${p.donor_name}, waxaan kuu xasuusinaynaa ballanqaadkaagii ${money(p.amount, p.currency)} ee ololaha "${campaignTitle(p.campaign_id)}"${p.due_on ? ` (waqtiga: ${soDate(p.due_on)})` : ''}. Haddii aad horay u bixisay, noo soo dir tixraaca SMS-ka. Mahadsanid — ${orgName()}.` })
             : h('small', { style: 'color:var(--app-mute)', text: 'Taleefan ma laha' })))))
     : h('div', { class: 'panel-pad', style: 'color:var(--app-mute);font-size:14px', text: 'Ballanqaad la sugayo ma jiro.' });
 
   const proofNode = proofs.length
     ? h('div', { class: 'panel-pad upd-list' }, proofs.map((u) => updateCard(u, ctx, { showCampaign: true })))
+    : null;
+
+  // Gifts recorded by hand in the last 60 days whose donor hasn't had the receipt (online donors see theirs at once).
+  const unsent = can.record() ? unsentReceipts().sort((a, b) => String(a.received_on).localeCompare(String(b.received_on))) : [];
+  const receiptNode = unsent.length
+    ? h('div', { class: 'panel-b' }, unsent.slice(0, 8).map((c) => h('div', { class: 'todo' },
+        h('span', { class: 'todo-n', title: 'Maalmaha ka hor', text: `${days(c.received_on)}m` }),
+        h('span', { style: 'flex:1;min-width:0' }, h('b', { text: `${c.donor_name} · ${money(c.amount, c.currency)}` }),
+          h('small', { text: [campaignTitle(c.campaign_id), soDate(c.received_on), c.donor_phone].filter(Boolean).join(' · ') })),
+        h('span', { style: 'display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end' },
+          waButton({ phone: c.donor_phone, country: c.country, kind: 'rasiid', contribution: c.id, label: 'U dir', ctx, text: receiptText(c, money).text }),
+          markButton({ kind: 'rasiid', contribution: c.id, ctx })))),
+        unsent.length > 8 ? h('a', { class: 'todo', href: '#tabaruca', on: { click: () => showUnsentReceipts() } },
+          h('span', { class: 'todo-n', text: `+${unsent.length - 8}` }), h('span', {}, h('b', { text: 'Eeg dhammaan' }), h('small', { text: 'Tabaruca → Rasiid lama dirin' })), icon('arrow', 16)) : null)
     : null;
 
   return {
@@ -134,6 +149,7 @@ export function inbox(ctx) {
       moderationPanel(ctx),
       proofNode ? section('Caddaymo sugaya xaqiijintaada', 'Shaqo la sheegay in la dhammeeyay — eeg sawirrada, kadib xaqiiji', proofs.length, proofNode) : null,
       section('Ballanqaadyo aan la helin', late.length ? `${late.length} waqtigoodii wuu dhaafay — kuwaas ayaa kor ka jira` : 'Xasuusin WhatsApp ah ayaa diyaar ah — adigaa diraya', pledges.length, pledgeNode),
+      receiptNode ? section('Rasiidyo aan la dirin', 'Tabarucyo gacanta lagu diiwaan geliyay oo bixiyuhu weli rasiid uusan helin. U dir WhatsApp, ama calaamadi haddii aad si kale u dirtay.', unsent.length, receiptNode) : null,
       section('Fariimo cusub', 'Foomka "Nala soo xiriir" ee bogga dadweynaha', msgs.length, msgNode),
       section('Ceelal sugaya xaqiijin', 'Soo-jeedinta dadweynaha — lama muujiyo ilaa la ansixiyo', wells.length, wellNode)),
   };
@@ -171,10 +187,30 @@ function buildDonors() {
   return [...map.values()];
 }
 
+/** No gift for six months or more: the donors most worth a personal word. */
+const LAPSE_DAYS = 180;
+const lapsed = (d) => d.count > 0 && d.last && days(d.last) >= LAPSE_DAYS;
+
+/**
+ * A personal update for a donor: thanks, and the latest published news or proof of
+ * work from the campaign they last gave to, with the link to see it.
+ */
+function newsText(d) {
+  const last = d.rows.find((r) => r.status === 'la helay');
+  const camp = last && store.campaigns.find((c) => c.id === last.campaign_id);
+  const base = location.href.replace(/maamulka\.html.*$/, '');
+  const link = camp?.is_published ? `${base}olole.html?olole=${encodeURIComponent(camp.slug)}` : `${base}ololeyaasha.html`;
+  const u = camp && (store.updates || []).filter((x) => x.campaign_id === camp.id && x.is_published)
+    .sort((a, b) => String(b.happened_on || b.created_at).localeCompare(String(a.happened_on || a.created_at)))[0];
+  const what = u ? (u.kind === 'dhammays' ? `Shaqada waa la dhammeeyay: ${u.title}.` : `Warkii ugu dambeeyay: ${u.title}.`) : 'Waa kan halka uu mashruucu marayo.';
+  return `Asc ${d.name}, mar kale mahadsanid taageeradaadii${camp ? ` ololaha "${camp.title}"` : ''}. ${what} ${link} — ${orgName()}`;
+}
+
 export function donors(ctx) {
   const f = F.donors;
   const all = buildDonors();
-  let list = all.filter((d) => !f.q || `${d.name} ${d.phone || ''}`.toLowerCase().includes(f.q.toLowerCase()));
+  const lapsedAll = all.filter(lapsed);
+  let list = all.filter((d) => (f.show !== 'lapsed' || lapsed(d)) && (!f.q || `${d.name} ${d.phone || ''}`.toLowerCase().includes(f.q.toLowerCase())));
   list = list.sort((a, b) => f.sort === 'recent' ? String(b.last || '').localeCompare(String(a.last || '')) : f.sort === 'name' ? a.name.localeCompare(b.name) : b.total - a.total);
 
   const repeat = all.filter((d) => d.count > 1).length;
@@ -188,22 +224,30 @@ export function donors(ctx) {
     : h('div', {},
         kpis,
         h('div', { class: 'bar' },
+          seg([['all', 'Dhammaan', all.length], ['lapsed', 'Muddo aan bixin', lapsedAll.length]], f.show, (v) => { f.show = v; ctx.rerender(); }),
           searchBox('Magac ama taleefan…', (e) => { f.q = e.target.value; ctx.rerenderSoft(); }),
           seg([['total', 'Ugu badan'], ['recent', 'Ugu dambeeyay'], ['name', 'Magac']], f.sort, (v) => { f.sort = v; ctx.rerender(); }),
           h('span', { class: 'bar-count', text: `${list.length} bixiye` })),
-        h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+        f.show === 'lapsed' ? h('p', { class: 'note', style: 'margin:0 0 14px', text: `Bixiyayaal aan wax bixin ${LAPSE_DAYS / 30} bilood ama ka badan. Fariin shakhsi ah oo tusaysa waxa deeqdoodii qabatay ayaa inta badan dib u soo celisa — riix "War" si aad ugu dirto warkii ugu dambeeyay ee ololihii ay taageereen.` }) : null,
+        !list.length ? (f.show === 'lapsed' && !f.q
+          ? empty({ ic: 'check', title: 'Cidna ma jirto', text: `Bixiye kasta wuxuu wax bixiyay ${LAPSE_DAYS / 30}-dii bilood ee la soo dhaafay.` })
+          : empty({ ic: 'search', title: 'Wax lama helin', text: 'Bedel raadinta ama shaandheynta.' })) : null,
+        !list.length ? null : h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
           h('thead', {}, h('tr', {}, h('th', { text: 'Bixiyaha' }), h('th', { class: 'r', text: 'Wadarta' }), h('th', { class: 'r', text: 'Jeer' }),
             h('th', { text: 'Ugu horreeyay' }), h('th', { text: 'Ugu dambeeyay' }), h('th', { class: 'r', text: 'Ballanqaad' }), h('th', { text: '' }))),
           h('tbody', {}, list.map((d) => h('tr', { style: 'cursor:pointer', on: { click: () => donorProfile(d) } },
             h('td', {}, h('span', { style: 'display:flex;align-items:center;gap:10px' },
               h('span', { class: 'todo-n zero', style: 'min-width:32px;height:32px;border-radius:50%;font-size:12px', text: initials(d.name) }),
-              h('span', {}, h('b', { text: d.name }), d.phone ? h('span', { class: 'sub', text: d.phone }) : null))),
+              h('span', {}, h('b', { text: d.name }), d.phone ? h('span', { class: 'sub', text: d.phone }) : null,
+                d.phone ? contactNote(donorContacted(d.phone)) : null))),
             h('td', { class: 'r num pos', text: money(d.total) }),
             h('td', { class: 'r num', text: String(d.count) }),
             h('td', { text: soDate(d.first) }),
-            h('td', { text: soDate(d.last) }),
+            h('td', {}, soDate(d.last), lapsed(d) ? h('span', { class: 'sub', style: 'color:#7a5208', text: `${Math.floor(days(d.last) / 30)} bilood` }) : null),
             h('td', { class: 'r num', text: d.pledged ? money(d.pledged) : '—' }),
-            h('td', { class: 'acts' }, icon('arrow', 16))))))),
+            h('td', { class: 'acts' },
+              can.record() && d.phone && lapsed(d) ? waButton({ phone: d.phone, country: d.rows[0]?.country, kind: 'war', label: 'War', title: 'U dir warkii ugu dambeeyay ee ololihii uu taageeray', text: newsText(d), ctx }) : null,
+              icon('arrow', 16))))))),
         h('p', { class: 'note note-plain', style: 'margin-top:14px', text: 'Bixiyayaasha waxaa laga soo ururiyay tabaruca, iyadoo lagu kala saarayo taleefanka (ama magaca haddii taleefan la’aan). Isla qof oo laba siyood loo qoray wuxuu u muuqan karaa laba bixiye — geli taleefanka si looga fogaado.' }));
 
   return {
@@ -227,6 +271,8 @@ function donorProfile(d) {
   const latest = d.rows.find((r) => r.status === 'la helay');
   const receiptUrl = latest ? `${location.href.replace(/maamulka\.html.*$/, '')}rasiid.html?r=${latest.receipt_token}` : null;
   const thanks = `Asc ${d.name}, mahadsanid tabarucaaga${latest ? ' ' + money(latest.amount, latest.currency) + ' ee ololaha "' + campaignTitle(latest.campaign_id) + '"' : ''}. ${receiptUrl ? 'Rasiidkaaga: ' + receiptUrl : ''} — ${orgName()}`;
+  const country = d.rows[0]?.country;
+  const openPledge = d.rows.find((r) => r.status === 'ballanqaad');
 
   openDrawer({
     title: d.name,
@@ -237,9 +283,13 @@ function donorProfile(d) {
         h('div', { class: 'kpi' }, h('div', { class: 'kpi-k', text: 'Wadarta' }), h('div', { class: 'kpi-v', style: 'font-size:22px', text: money(d.total) })),
         h('div', { class: 'kpi' }, h('div', { class: 'kpi-k', text: 'Jeer' }), h('div', { class: 'kpi-v', style: 'font-size:22px', text: String(d.count) })),
         h('div', { class: 'kpi' }, h('div', { class: 'kpi-k', text: 'Olole' }), h('div', { class: 'kpi-v', style: 'font-size:22px', text: String(d.campaigns) }))),
-      d.phone ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
-        h('a', { class: 'b b-pri', target: '_blank', rel: 'noopener', href: waLink(d.phone, thanks) }, icon('send', 16), 'U dir mahadnaq WhatsApp'),
-        d.pledged ? h('a', { class: 'b b-sec', target: '_blank', rel: 'noopener', href: waLink(d.phone, `Asc ${d.name}, waxaan kuu xasuusinaynaa ballanqaadkaaga ${money(d.pledged)}. Mahadsanid — ${orgName()}.`) }, icon('clock', 16), 'Xasuusi ballanqaadka') : null) : null,
+      d.phone ? h('div', { style: 'display:grid;gap:8px' },
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+          waButton({ phone: d.phone, country, kind: 'mahadsanid', label: 'U dir mahadnaq WhatsApp', cls: 'b b-pri', text: thanks }),
+          waButton({ phone: d.phone, country, kind: 'war', label: 'War cusub', title: 'Warkii ugu dambeeyay ee ololihii uu taageeray', cls: 'b b-sec', text: newsText(d) }),
+          openPledge ? waButton({ phone: d.phone, country, kind: 'ballanqaad', contribution: openPledge.id, label: 'Xasuusi ballanqaadka', cls: 'b b-sec', ic: 'clock',
+            text: `Asc ${d.name}, waxaan kuu xasuusinaynaa ballanqaadkaaga ${money(d.pledged)}. Mahadsanid — ${orgName()}.` }) : null),
+        contactNote(donorContacted(d.phone), 'Xiriirkii ugu dambeeyay')) : null,
       h('div', { class: 'panel' },
         h('div', { class: 'panel-h' }, h('h2', { text: 'Taariikhda' })),
         h('div', { class: 'panel-b' }, d.rows.map((r) => h('div', { class: 'act' },
@@ -504,7 +554,7 @@ export function settings(ctx) {
   // Organisation-wide settings belong to head office; a branch administrator
   // edits their own country under "Dalalka" (the database enforces both).
   const admin = can.hqAdmin();
-  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(can.admin() ? [['dalal', can.hqAdmin() ? 'Dalalka' : 'Dalkaaga']] : []), ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ...(admin ? [['email', 'Email']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
+  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(can.admin() ? [['dalal', can.hqAdmin() ? 'Dalalka' : 'Dalkaaga']] : []), ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ...(admin ? [['email', 'Email'], ['nidaam', 'Nidaamka']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
   const nav = h('nav', { class: 'subnav' }, sections.map(([k, l]) =>
     h('button', { type: 'button', 'aria-current': String(f.section === k), on: { click: () => { f.section = k; ctx.rerender(); } } }, l)));
 
@@ -588,6 +638,8 @@ export function settings(ctx) {
     pane = h('div', {}, onlineSettings(ctx), cardSettings(ctx));
   } else if (f.section === 'email' && admin) {
     pane = emailSettings(ctx);
+  } else if (f.section === 'nidaam' && admin) {
+    pane = systemPane(ctx);
   } else if (f.section === 'akoon') {
     const name = inp({ value: me.profile.full_name, maxlength: 120, autocomplete: 'name' });
     const phone = inp({ type: 'tel', value: me.profile.phone || '', maxlength: 32, autocomplete: 'tel' });

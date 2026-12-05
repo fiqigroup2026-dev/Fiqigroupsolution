@@ -76,7 +76,7 @@ export function TaskRow({ icon, title, sub, count, onPress, tone, first }: { ico
         </View>
         {count ? (
           <View style={{ minWidth: 24, height: 24, borderRadius: Radius.pill, paddingHorizontal: 7, backgroundColor: tone === 'bad' ? t.badBright : t.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 12.5 }}>{count}</Text>
+            <Text style={{ color: tone === 'bad' ? '#FFFFFF' : t.onPri, fontWeight: '700', fontSize: 12.5 }}>{count}</Text>
           </View>
         ) : null}
         <Icon name="chevron" size={16} color={t.muted} width={1.8} />

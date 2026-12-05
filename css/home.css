@@ -259,9 +259,9 @@
 .hm-feed-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .hm-feed-h b { font-size: 15px; color: var(--hm-ink); }
 .hm-feed-h small { font-size: 12.5px; color: var(--hm-mute); }
-.hm-live { width: 9px; height: 9px; border-radius: 50%; background: #2f8f62; box-shadow: 0 0 0 0 rgba(47,143,98,.5); }
-@media (prefers-reduced-motion: no-preference) { .hm-live { animation: hm-pulse 2s ease-out infinite; } }
-@keyframes hm-pulse { 0% { box-shadow: 0 0 0 0 rgba(47,143,98,.45); } 80%, 100% { box-shadow: 0 0 0 10px rgba(47,143,98,0); } }
+.hm-feed-h .hm-live { width: 9px; height: 9px; border-radius: 50%; background: #2f8f62; box-shadow: 0 0 0 0 rgba(47,143,98,.5); }
+@media (prefers-reduced-motion: no-preference) { .hm-feed-h .hm-live { animation: hm-feed-pulse 2s ease-out infinite; } }
+@keyframes hm-feed-pulse { 0% { box-shadow: 0 0 0 0 rgba(47,143,98,.45); } 80%, 100% { box-shadow: 0 0 0 10px rgba(47,143,98,0); } }
 .hm-feed-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
 .hm-feed-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--hm-line); }
 .hm-feed-av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #e3ece7; color: #264a3e; font-weight: 700; font-size: 13px; }

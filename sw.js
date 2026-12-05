@@ -12,7 +12,7 @@
  */
 const VERSION = 'fiqi-v1';
 const CORE = ['/offline.html', '/css/site.css', '/css/chrome.css', '/css/pages.css', '/assets/img/mark.png', '/assets/fonts/spectral-500-latin.woff2'];
-const PRIVATE = /^\/(maamulka|soo-gal|furaha|akoon|rasiid|warbixin|raac)\.html|^\/api\//;
+const PRIVATE = /^\/(maamulka|soo-gal|furaha|akoon|rasiid|bayaan|warbixin|raac)\.html|^\/api\//;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' }))).catch(() => {})).then(() => self.skipWaiting()));

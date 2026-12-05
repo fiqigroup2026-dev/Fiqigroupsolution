@@ -14,6 +14,7 @@
 import { h, icon, btn, tag, fld, inp, ta, sel, chk, empty, searchBox, seg, money, soDate, today, toast, openDrawer, confirmStep } from './ui.js';
 import { supabase, store, me, can, write, METHODS, campaignTitle, sum, parseMoneySms } from './data.js';
 import { countryField } from './branch.js';
+import { contactNote, duesReminded, waButton } from './contacts.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Lul', 'Ago', 'Seb', 'Okt', 'Nof', 'Dis'];
 const F = { show: 'all', q: '' };
@@ -48,10 +49,6 @@ export function standing(m) {
   return { paid, unpaid, late, owed: unpaid.length * Number(m.monthly_amount), paidThisMonth: paid.has(now) };
 }
 
-const waLink = (phone, text) => {
-  const d = String(phone || '').replace(/\D/g, '');
-  return `https://wa.me/${d.length >= 7 ? d : ''}?text=${encodeURIComponent(text)}`;
-};
 const orgName = () => store.settings?.org_name || 'Fiqi Group';
 
 function grid(m, st) {
@@ -147,11 +144,12 @@ export function members(ctx) {
           h('td', { class: 'r num', text: money(m.monthly_amount, m.currency) }),
           h('td', {}, grid(m, st)),
           h('td', { class: 'r num' }, st.late.length ? h('span', { style: 'color:#8f2f22', text: money(st.late.length * m.monthly_amount, m.currency) }) : '—',
-            st.late.length ? h('span', { class: 'sub', text: `${st.late.length} bil` }) : null),
+            st.late.length ? h('span', { class: 'sub', text: `${st.late.length} bil` }) : null,
+            st.unpaid.length && can.staff() ? contactNote(duesReminded(m)) : null),
           h('td', { class: 'acts' },
             can.record() && m.is_active ? btn('Bixi', 'ok', () => duesForm(m, ctx), { sm: true, icon: 'check', title: 'Diiwaan geli xubinnimo' }) : null,
-            m.phone && st.unpaid.length ? h('a', { class: 'b b-ghost b-sm', target: '_blank', rel: 'noopener', title: 'Xasuusi WhatsApp',
-              href: waLink(m.phone, `Asc ${m.full_name}, xasuusin xubinnimo: ${st.unpaid.length} bil (${st.unpaid.slice(0, 4).map(monthLabel).join(', ')}${st.unpaid.length > 4 ? '…' : ''}) — ${money(st.unpaid.length * m.monthly_amount, m.currency)}. Haddii aad bixisay, noo soo dir tixraaca SMS-ka. Mahadsanid — ${orgName()}.`) }, icon('send', 15)) : null,
+            m.phone && st.unpaid.length ? waButton({ phone: m.phone, country: m.country, kind: 'xubinnimo', member: m.id, cls: 'b b-ghost b-sm', title: 'Xasuusi WhatsApp', ctx,
+              text: `Asc ${m.full_name}, xasuusin xubinnimo: ${st.unpaid.length} bil (${st.unpaid.slice(0, 4).map(monthLabel).join(', ')}${st.unpaid.length > 4 ? '…' : ''}) — ${money(st.unpaid.length * m.monthly_amount, m.currency)}. Haddii aad bixisay, noo soo dir tixraaca SMS-ka. Mahadsanid — ${orgName()}.` }) : null,
             can.record() ? btn('', 'ghost', () => memberForm(m, ctx), { sm: true, icon: 'edit', title: 'Wax ka bedel' }) : null))))))
         : empty({ ic: 'check', title: F.show === 'behind' ? 'Cidna kama dambayso' : 'Waxba lama helin', text: F.show === 'behind' ? 'Xubin kasta wuu bixiyay bilihii hore.' : 'Bedel shaandhaynta ama raadinta.' }),
       remindAll > 1 ? h('p', { class: 'note note-plain', style: 'margin-top:14px', text: `${remindAll} xubnood oo ka dambeeya ayaa taleefan leh — riix calaamadda WhatsApp ee saf kasta si aad xasuusin shakhsi ah ugu dirto. Fariin shakhsi ah ayaa ka shaqeysa fariin guud.` }) : null),

@@ -148,8 +148,8 @@ export default function ConversationScreen() {
           title={title}
           sub={sub}
           avatar={group ? (
-            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#DFE5E7', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="people" size={20} color="#FFFFFF" width={2.2} />
+            <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: WA.avatar, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="people" size={20} color={WA.avatarIcon} width={2.2} />
             </View>
           ) : <Avatar name={title} size={38} />}
           onBack={back}
@@ -183,7 +183,7 @@ export default function ConversationScreen() {
           disabled={blockedOther ? tr("Waad xannibtay qofkan. Riix magaciisa sare si aad uga qaaddo.", "You blocked this person. Tap their name above to unblock.") : !canWrite ? tr("Maamulayaasha kooxda oo keliya ayaa fariin qori kara.", "Only the group’s admins can write here.") : null}
           header={(
             <View style={{ alignSelf: 'center', maxWidth: 330, backgroundColor: WA.system, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 6 }}>
-              <Text style={{ fontSize: 12.5, lineHeight: 17, color: '#54656F', textAlign: 'center' }}>
+              <Text style={{ fontSize: 12.5, lineHeight: 17, color: WA.icon, textAlign: 'center' }}>
                 {group ? tr("Fariimaha kooxdan waxaa arka xubnaha kooxda iyo maamulka Fiqi Group. Is-ixtiraam.", "Group members and Fiqi Group’s administrators see these messages. Be respectful.")
                   : dm ? tr("Fariimahan adiga iyo qofkan oo keliya ayaa arka — shaqaaluhu ma arki karaan.", "Only you and this person see these messages — staff can’t.")
                   : tr("Halkan kala hadal kooxda Fiqi Group si gaar ah. Ha u dirin furaha ama PIN-ka lacagta.", "Talk privately with the Fiqi Group team here. Never send a password or money PIN.")}

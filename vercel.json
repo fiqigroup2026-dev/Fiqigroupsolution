@@ -51,7 +51,7 @@
       ]
     },
     {
-      "source": "/(soo-gal|furaha|rasiid).html",
+      "source": "/(soo-gal|furaha|rasiid|bayaan).html",
       "headers": [
         {
           "key": "X-Robots-Tag",

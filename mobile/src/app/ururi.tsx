@@ -66,7 +66,7 @@ export default function StartFundraiser() {
       <Screen>
         <View style={{ alignItems: 'center', gap: 14, paddingTop: 24 }}>
           <View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="check" size={38} color="#FFFFFF" width={2.6} />
+            <Icon name="check" size={38} color={t.onPri} width={2.6} />
           </View>
           <Txt v="h1" center>{tr('Boggaaga waa la helay', 'Your page is in')}</Txt>
           <Txt center>{tr('Shaqaalaha ayaa eegaya — inta badan maalin gudaheed. Marka la ansixiyo, wadaag xiriirkan oo saaxiibbadaa ha kugu soo biireen.', 'Staff will check it — usually within a day. Once approved, share this link so friends can join you.')}</Txt>
@@ -110,7 +110,7 @@ export default function StartFundraiser() {
               return (
                 <Pressable key={c.slug} onPress={() => { tap(); setSlug(c.slug); }} accessibilityRole="radio" aria-checked={on}
                   style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: Radius.pill, backgroundColor: on ? t.ink : t.surface2 }}>
-                  <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: on ? '#FFFFFF' : t.ink, maxWidth: 240 }}>{c.title}</Text>
+                  <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: on ? t.onPri : t.ink, maxWidth: 240 }}>{c.title}</Text>
                 </Pressable>
               );
             })}
@@ -127,7 +127,7 @@ export default function StartFundraiser() {
               <Pressable key={k} onPress={() => { tap(); setOccasion(k); setTitle(null); }} accessibilityRole="radio" aria-checked={on}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 13, borderRadius: Radius.pill, backgroundColor: on ? t.ink : t.surface2 }}>
                 <Text style={{ fontSize: 15 }}>{emoji}</Text>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#FFFFFF' : t.ink }}>{label}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: on ? t.onPri : t.ink }}>{label}</Text>
               </Pressable>
             );
           })}
@@ -147,7 +147,7 @@ export default function StartFundraiser() {
             return (
               <Pressable key={g} onPress={() => { tap(); setGoal(g); setCustom(''); }} accessibilityRole="radio" aria-checked={on}
                 style={{ flex: 1, height: 50, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: on ? '#FFFFFF' : t.ink }}>${g}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: on ? t.onPri : t.ink }}>${g}</Text>
               </Pressable>
             );
           })}

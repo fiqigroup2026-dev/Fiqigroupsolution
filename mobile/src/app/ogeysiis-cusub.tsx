@@ -72,7 +72,7 @@ export default function NewNotice() {
             <Pressable key={k} onPress={() => { tap(); setKind(k); }} accessibilityRole="radio" aria-checked={on}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 40, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: on ? t.ink : t.surface2 }}>
               <Text style={{ fontSize: 15 }}>{x.emoji}</Text>
-              <Text style={{ fontSize: 14.5, fontWeight: '600', color: on ? '#FFFFFF' : t.ink }}>{x.label}</Text>
+              <Text style={{ fontSize: 14.5, fontWeight: '600', color: on ? t.onPri : t.ink }}>{x.label}</Text>
             </Pressable>
           );
         })}

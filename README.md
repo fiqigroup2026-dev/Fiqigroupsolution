@@ -87,6 +87,7 @@ what the money bought, and who approved the spending.
 |---|---|
 | `ololeyaasha.html`, `olole.html?olole=<slug>` | **Public.** Campaigns, totals, contributors, approved spending. No login. |
 | `rasiid.html?r=<token>` | **Public by link.** A donor's receipt. The token, not the number, opens it. |
+| `bayaan.html?sannad=<year>` | A donor's giving statement for the year, from their account or the receipts their browser kept. Treasurers make one for any donor by phone number from the portal. |
 | `soo-gal.html` | Sign in, with an authenticator-app step for accounts that turned on 2FA. |
 | `furaha.html` | Where invite and password-reset links land; the person chooses a password. |
 | `maamulka.html` | The portal (`js/portal/`). Sidebar grouped by job, filtered by role. |

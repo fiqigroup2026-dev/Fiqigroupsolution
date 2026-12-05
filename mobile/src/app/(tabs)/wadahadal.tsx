@@ -48,7 +48,7 @@ function TopIcon({ icon, label, onPress }: { icon: IconName; label: string; onPr
   return (
     <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
       style={({ pressed }) => ({ padding: 10, opacity: pressed ? 0.5 : 1 })}>
-      <Icon name={icon} size={23} color="#111B21" width={1.9} />
+      <Icon name={icon} size={23} color={WA.text} width={1.9} />
     </Pressable>
   );
 }

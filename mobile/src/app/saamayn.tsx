@@ -110,6 +110,14 @@ export default function Impact() {
           <Txt style={{ flex: 1 }}>{tr('Zakada aad bixisay', 'Zakat you gave in')} {year}: <Text style={{ fontWeight: '700' }}>{moneyShort(zakat)}</Text></Txt>
         </Card>
       ) : null}
+      <Card onPress={() => router.push('/bayaan')} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+        <Icon name="report" size={22} color={t.ink} width={1.8} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt v="h3">{tr(`Bayaanka deeqaha ${year}`, `Giving statement ${year}`)}</Txt>
+          <Txt v="small">{tr('Tabarucyadaada oo dhan, hal warqad — PDF Soomaali iyo Ingiriisi', 'All your gifts on one page — a PDF in Somali and English')}</Txt>
+        </View>
+        <Icon name="chevron" size={16} color={t.muted} width={1.8} />
+      </Card>
 
       <View style={{ gap: 12 }}>
         <SectionHead title={tr('Deeqdaada bil kasta', 'Your giving by month')} />
@@ -171,7 +179,7 @@ function Badges({ gifts, projects, zakat }: { gifts: number; projects: number; z
         {list.map(([icon, title, sub, on]) => (
           <View key={title} style={{ width: '25%', alignItems: 'center', gap: 6, opacity: on ? 1 : 0.45 }} accessible accessibilityLabel={`${title}: ${on ? sub : tr('weli', 'not yet')}`}>
             <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
-              <Icon name={on ? icon : 'lock'} size={22} color={on ? '#FFFFFF' : t.muted} width={1.8} />
+              <Icon name={on ? icon : 'lock'} size={22} color={on ? t.onPri : t.muted} width={1.8} />
             </View>
             <Text numberOfLines={2} style={{ fontSize: 11.5, lineHeight: 15, textAlign: 'center', color: t.ink, paddingHorizontal: 2 }}>{title}</Text>
           </View>
