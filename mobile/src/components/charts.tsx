@@ -36,7 +36,7 @@ export function MonthBars({ months, a, b, height = 120, aLabel, bLabel }: { mont
         {months.map((m, i) => (
           <View key={m} style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2, height }}>
             <View style={{ flex: 1, maxWidth: 12, height: Math.max(2, (a[i] / max) * height), borderRadius: 3, backgroundColor: t.ink }} />
-            {b ? <View style={{ flex: 1, maxWidth: 12, height: Math.max(2, (b[i] / max) * height), borderRadius: 3, backgroundColor: '#B4B4BB' }} /> : null}
+            {b ? <View style={{ flex: 1, maxWidth: 12, height: Math.max(2, (b[i] / max) * height), borderRadius: 3, backgroundColor: t.faint }} /> : null}
           </View>
         ))}
       </View>
@@ -49,7 +49,7 @@ export function MonthBars({ months, a, b, height = 120, aLabel, bLabel }: { mont
       </View>
       <View style={{ flexDirection: 'row', gap: 16 }}>
         <Legend color={t.ink} label={aLabel} />
-        {bLabel ? <Legend color="#B4B4BB" label={bLabel} /> : null}
+        {bLabel ? <Legend color={t.faint} label={bLabel} /> : null}
       </View>
     </View>
   );
@@ -77,7 +77,7 @@ export function HBars({ rows, max: top }: { rows: { label: string; value: number
             <Text style={{ fontSize: 14, fontWeight: '600', color: t.ink, fontVariant: ['tabular-nums'] }}>{moneyShort(r.value)}{r.note ? <Text style={{ fontWeight: '400', color: t.muted }}> · {r.note}</Text> : null}</Text>
           </View>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: t.surface2, overflow: 'hidden' }}>
-            <View style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%`, height: '100%', borderRadius: 4, backgroundColor: i === 0 ? t.ink : '#71717A' }} />
+            <View style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%`, height: '100%', borderRadius: 4, backgroundColor: i === 0 ? t.ink : t.muted }} />
           </View>
         </View>
       ))}
@@ -92,12 +92,12 @@ export function Split({ parts }: { parts: { label: string; value: number }[] }) 
   return (
     <View style={{ gap: 12 }} accessible accessibilityLabel={parts.map((p) => `${p.label}: ${Math.round((p.value / total) * 100)}%`).join(', ')}>
       <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', backgroundColor: t.surface2, gap: 2 }}>
-        {parts.filter((p) => p.value > 0).map((p, i) => <View key={p.label} style={{ flex: p.value, backgroundColor: GREYS[i % GREYS.length] }} />)}
+        {parts.filter((p) => p.value > 0).map((p, i) => <View key={p.label} style={{ flex: p.value, backgroundColor: t.series[i % GREYS.length] }} />)}
       </View>
       <View style={{ gap: 8 }}>
         {parts.filter((p) => p.value > 0).map((p, i) => (
           <View key={p.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: GREYS[i % GREYS.length] }} />
+            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: t.series[i % GREYS.length] }} />
             <Text style={{ flex: 1, fontSize: 14, color: t.ink }}>{p.label}</Text>
             <Text style={{ fontSize: 14, color: t.muted, fontVariant: ['tabular-nums'] }}>{moneyShort(p.value)} · <Text style={{ fontWeight: '700', color: t.ink }}>{Math.round((p.value / total) * 100)}%</Text></Text>
           </View>

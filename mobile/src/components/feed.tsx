@@ -137,7 +137,7 @@ export function ProgressStrip({ c, give = true }: { c: Campaign; give?: boolean 
         {give && open ? (
           <Pressable onPress={() => { tap('medium'); router.push({ pathname: '/bixi/[slug]', params: { slug: c.slug } }); }} accessibilityRole="button"
             style={({ pressed }) => ({ height: 34, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: t.ink, justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
-            <Text style={{ color: '#FFFFFF', fontSize: 13.5, fontWeight: '600' }}>{tr('Bixi', 'Give')}</Text>
+            <Text style={{ color: t.onPri, fontSize: 13.5, fontWeight: '600' }}>{tr('Bixi', 'Give')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -391,7 +391,7 @@ export function Pulse({ weeks, raised, spent, projects, done, gifts, phases, onM
       <View style={{ gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 56 }}>
           {weeks.map((v, i) => (
-            <View key={i} style={{ flex: 1, height: Math.max(4, (v / max) * 56), borderRadius: 4, backgroundColor: i === weeks.length - 1 ? t.ink : '#C4C4CB' }} />
+            <View key={i} style={{ flex: 1, height: Math.max(4, (v / max) * 56), borderRadius: 4, backgroundColor: i === weeks.length - 1 ? t.ink : t.faint }} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -402,7 +402,7 @@ export function Pulse({ weeks, raised, spent, projects, done, gifts, phases, onM
 
       {raised ? (
         <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: '#D9D9DE' }}>
+          <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: t.line2 }}>
             <View style={{ width: `${usedPct}%`, backgroundColor: t.ink }} />
           </View>
           <Text style={{ fontSize: 13.5, color: t.ink2 }}>
@@ -413,7 +413,7 @@ export function Pulse({ weeks, raised, spent, projects, done, gifts, phases, onM
       ) : null}
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 10, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#E4E4E7' }}>
+      <View style={{ flexDirection: 'row', gap: 10, paddingTop: 14, borderTopWidth: 1, borderTopColor: t.surface3 }}>
         {phases ? (
           <>
             <Mini n={String(phases.completed)} l={tr('mashruuc la dhammeeyay', 'projects completed')} />

@@ -6,6 +6,7 @@
  * came from the app get a button back into it.
  */
 import { supabase } from './supabase-client.js';
+import { rememberReceipt } from './my-receipts.js';
 
 const box = document.getElementById('kr');
 const q = new URLSearchParams(location.search);
@@ -49,6 +50,7 @@ async function status() {
   for (let i = 0; i < 20; i++) {
     const s = await status();
     if (s && (s.state === 'paid' || s.state === 'active')) {
+      if (s.receipt_token) rememberReceipt(s.receipt_token); // for the year's giving statement
       const receipt = s.receipt_token ? el('div', { className: 'acts' }, el('a', { className: 'btn pri', href: `rasiid.html?r=${encodeURIComponent(s.receipt_token)}`, textContent: 'Fur rasiidkaaga' })) : null;
       return show('ok', 'Mahadsanid',
         s.monthly ? `${money(s.amount)} bil walba — deeqdaada joogtada ah way bilaabatay. Rasiid ayaa bil kasta la diiwaan gelinayaa.` : `${money(s.amount)} ayaa la helay. Alle ha ka aqbalo.`,

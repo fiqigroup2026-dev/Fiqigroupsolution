@@ -653,6 +653,8 @@ export function contributions(ctx) {
   const actions = [];
   if (can.record()) actions.push(btn('Diiwaan geli tabaruc', 'pri', () => store.campaigns.length ? contributionForm(null, ctx) : campaignForm(null, ctx), { icon: 'plus' }));
   if (can.staff() && all.length) actions.unshift(btn('CSV', 'sec', () => exportContributions(list), { icon: 'download' }));
+  if (can.record() && all.length) actions.unshift(btn('Bayaan', 'sec', () => statementDrawer(), { icon: 'report', title: 'Bayaanka sannadka ee bixiye' }));
+  if (!can.staff()) actions.push(h('a', { class: 'b b-sec', href: `bayaan.html?sannad=${new Date().getFullYear()}`, target: '_blank', rel: 'noopener' }, icon('report', 16), 'Bayaankayga'));
 
   if (!all.length) {
     return {
@@ -910,7 +912,36 @@ function receiptDrawer(c) {
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
         h('a', { class: 'b b-sec', href: url, target: '_blank', rel: 'noopener' }, icon('ext', 16), 'Fur'),
         btn('Koobi', 'sec', async () => { try { await navigator.clipboard.writeText(url); toast('Waa la koobiyeeyay'); } catch { toast('Ka koobi sanduuqa'); } }, { icon: 'link' }),
+        can.record() && digits.length >= 7 ? h('a', { class: 'b b-sec', href: `bayaan.html?sannad=${String(c.received_on).slice(0, 4)}#tel=${digits}`, target: '_blank', rel: 'noopener', title: 'Tabarucyada bixiyahan ee sannadkan oo dhan' }, icon('report', 16), `Bayaanka ${String(c.received_on).slice(0, 4)}`) : null,
         h('a', { class: 'b b-pri', target: '_blank', rel: 'noopener', href: `https://wa.me/${digits.length >= 7 ? digits : ''}?text=${encodeURIComponent(text)}` }, icon('send', 16), digits.length >= 7 ? 'U dir WhatsApp' : 'Wadaag WhatsApp'))),
+  });
+}
+
+/**
+ * A donor's giving statement for a year, found by phone number (treasurer or
+ * administrator). Most donors give over mobile money with no account, so this
+ * is how they get one. The number travels after the # (never to the server's
+ * logs); the database matches the last nine digits and logs the lookup.
+ */
+function statementDrawer() {
+  const listId = 'stmt-' + Math.random().toString(36).slice(2, 8);
+  const donors = knownDonors().filter((d) => d.phone);
+  const phone = inp({ type: 'tel', maxlength: 32, placeholder: '+252 61…', list: listId, autocomplete: 'off' });
+  const years = [...new Set([new Date().getFullYear(), ...store.contributions.map((c) => Number(String(c.received_on).slice(0, 4)))])]
+    .filter(Boolean).sort((a, b) => b - a);
+  const year = sel(years.map((y) => [String(y), String(y)]), String(years[0]));
+  openDrawer({
+    title: 'Bayaanka bixiyaha', sub: 'Tabarucyada bixiye sannad gudihiis, hal warqad — daabac ama keydi PDF, kadib u dir.', icon: 'report', submit: 'Fur bayaanka',
+    body: h('div', { style: 'display:grid;gap:14px' },
+      fld('Taleefanka bixiyaha', phone, 'Qaab kasta (+252 61…, 061…): 9-ka god ee ugu dambeeya ayaa la isbarbar dhigaa.'),
+      h('datalist', { id: listId }, donors.map((d) => h('option', { value: d.phone }, d.name))),
+      fld('Sannadka', year),
+      h('p', { class: 'muted', style: 'font-size:13px;margin:0', text: 'Raadin kasta waxay ku qoran tahay taariikhda isbeddelka.' })),
+    onSubmit() {
+      const digits = phone.value.replace(/\D/g, '');
+      if (digits.length < 7) throw new Error('Geli lambarka taleefanka oo dhan.');
+      window.open(`bayaan.html?sannad=${year.value}#tel=${digits}`, '_blank', 'noopener');
+    },
   });
 }
 

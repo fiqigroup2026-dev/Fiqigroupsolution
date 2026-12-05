@@ -140,7 +140,7 @@ function CardPay({ c, zakat, org, start, match, fundraiser, top, monthly: startM
       <Screen top>
         <Animated.View entering={FadeIn.duration(260)} style={{ alignItems: 'center', gap: 14, paddingTop: 30 }}>
           <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="check" size={40} color="#FFFFFF" width={2.6} />
+            <Icon name="check" size={40} color={t.onPri} width={2.6} />
           </View>
           <Txt v="display" center>{tr('Mahadsanid', 'Thank you')}</Txt>
           <Txt center>{result.state === 'active' ? tr(`${money(amount)} bil walba ayaa hadda u socda “${c.title}”. Waad joojin kartaa goor walba (Aniga → Qorshaha deeqda).`, `${money(amount)} a month now goes to “${c.title}”. You can stop it any time (Me → Giving plan).`)
@@ -182,7 +182,7 @@ function CardPay({ c, zakat, org, start, match, fundraiser, top, monthly: startM
                 return (
                   <Pressable key={v} onPress={() => { tap(); setAmount(v); setCustom(''); }} accessibilityRole="radio" aria-checked={on}
                     style={{ flex: 1, minHeight: 50, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
-                    <Text style={{ fontSize: 17, fontWeight: '700', color: on ? '#FFFFFF' : t.ink }}>${v}</Text>
+                    <Text style={{ fontSize: 17, fontWeight: '700', color: on ? t.onPri : t.ink }}>${v}</Text>
                   </Pressable>
                 );
               })}
@@ -245,8 +245,8 @@ function MatchNote({ m, amount }: { m: Match; amount: number }) {
   const extra = Math.min(amount, Number(m.remaining));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: Radius.lg, backgroundColor: t.ink }}>
-      <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: '700' }}>×2</Text>
-      <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: '#FFFFFF' }}>
+      <Text style={{ fontSize: 22, color: t.onPri, fontWeight: '700' }}>×2</Text>
+      <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: t.onPri }}>
         {amount > 0
           ? tr(`${m.sponsor} ayaa ku daraya ${money(extra, m.currency)} — deeqdaadu waxay noqonaysaa ${money(amount + extra, m.currency)}.`, `${m.sponsor} adds ${money(extra, m.currency)} — your gift becomes ${money(amount + extra, m.currency)}.`)
           : tr(`${m.sponsor} ayaa labanlaabaya deeq kasta (${moneyShort(m.remaining, m.currency)} ayaa haray).`, `${m.sponsor} doubles every gift (${moneyShort(m.remaining, m.currency)} left).`)}
@@ -260,7 +260,7 @@ function Step({ n, title }: { n: number; title: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>{n}</Text>
+        <Text style={{ color: t.onPri, fontSize: 13, fontWeight: '700' }}>{n}</Text>
       </View>
       <Text style={{ fontSize: 16, fontWeight: '600', color: t.ink }}>{title}</Text>
     </View>
@@ -476,7 +476,7 @@ function Manual({ c, org, match, fundraiser, start, top, qurbaan }: { c: Campaig
             return (
               <Pressable key={v} onPress={() => { tap(); setAmount(on ? null : v); }} accessibilityRole="radio" aria-checked={on}
                 style={{ flex: 1, height: 48, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : t.surface2 }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: on ? '#FFFFFF' : t.ink }}>${v}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: on ? t.onPri : t.ink }}>${v}</Text>
               </Pressable>
             );
           })}

@@ -17,14 +17,15 @@ import { ago, money, moneyShort, soDate } from '@/lib/format';
 import { tr } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { Icon } from '@/ui/icon';
+import type { Palette } from '@/constants/theme';
 import { Button, Empty, Notice, Screen, Skeleton, tap, Txt, useTheme } from '@/ui/kit';
 import { useToast } from '@/ui/toast';
 
-const STATE = (): Record<MyFundraiser['status'], [string, string]> => ({
-  sugaya: [tr('Shaqaalaha ayaa eegaya', 'Waiting for staff'), '#8A5A00'],
-  'la ansixiyay': [tr('Waa shaqaynayaa', 'Live'), '#0A0A0B'],
-  'la diiday': [tr('Lama ansixin', 'Not approved'), '#C8261C'],
-  'la xiray': [tr('La xiray', 'Closed'), '#63636B'],
+const STATE = (t: Palette): Record<MyFundraiser['status'], [string, string]> => ({
+  sugaya: [tr('Shaqaalaha ayaa eegaya', 'Waiting for staff'), t.gold],
+  'la ansixiyay': [tr('Waa shaqaynayaa', 'Live'), t.ink],
+  'la diiday': [tr('Lama ansixin', 'Not approved'), t.bad],
+  'la xiray': [tr('La xiray', 'Closed'), t.muted],
 });
 
 export default function MyPages() {
@@ -65,7 +66,7 @@ function Page({ f, open, onToggle }: { f: MyFundraiser; open: boolean; onToggle:
   const toast = useToast();
   const goal = Number(f.goal || 0);
   const raised = Number(f.raised || 0);
-  const [label, color] = STATE()[f.status] || [f.status, t.muted];
+  const [label, color] = STATE(t)[f.status] || [f.status, t.muted];
   const live = f.status === 'la ansixiyay';
   const { data, refresh } = useLoad(async () => (open ? Promise.all([myFundraiserGifts(f.id), getFundraiserPosts(f.id).catch(() => [])]) : null), [open, f.id]);
   const [text, setText] = useState('');

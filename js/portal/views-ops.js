@@ -16,7 +16,7 @@ import { proofsToConfirm, updateCard } from './views-updates.js';
 import { openCases, moderationPanel, CASE_STATUS, followUpsDue } from './views-cases.js';
 import { newVolunteers } from './views-volunteers.js';
 import { onlineSettings, cardSettings } from './views-online.js';
-import { emailSettings } from './views-email.js';
+import { emailSettings, systemPane } from './views-email.js';
 import { countriesPane } from './views-countries.js';
 import { PAY_FIELDS, openPayChanges, payChangeCard, payChangesForMe, pendingNotice, requestPayChange } from './pay-changes.js';
 
@@ -504,7 +504,7 @@ export function settings(ctx) {
   // Organisation-wide settings belong to head office; a branch administrator
   // edits their own country under "Dalalka" (the database enforces both).
   const admin = can.hqAdmin();
-  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(can.admin() ? [['dalal', can.hqAdmin() ? 'Dalalka' : 'Dalkaaga']] : []), ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ...(admin ? [['email', 'Email']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
+  const sections = [['urur', 'Ururka'], ['lacag', 'Lacag-bixinta'], ...(can.admin() ? [['dalal', can.hqAdmin() ? 'Dalalka' : 'Dalkaaga']] : []), ...(admin || can.record() ? [['online', 'Online (WaafiPay)']] : []), ...(admin ? [['email', 'Email'], ['nidaam', 'Nidaamka']] : []), ['akoon', 'Akoonkayga'], ['amni', 'Amniga']];
   const nav = h('nav', { class: 'subnav' }, sections.map(([k, l]) =>
     h('button', { type: 'button', 'aria-current': String(f.section === k), on: { click: () => { f.section = k; ctx.rerender(); } } }, l)));
 
@@ -588,6 +588,8 @@ export function settings(ctx) {
     pane = h('div', {}, onlineSettings(ctx), cardSettings(ctx));
   } else if (f.section === 'email' && admin) {
     pane = emailSettings(ctx);
+  } else if (f.section === 'nidaam' && admin) {
+    pane = systemPane();
   } else if (f.section === 'akoon') {
     const name = inp({ value: me.profile.full_name, maxlength: 120, autocomplete: 'name' });
     const phone = inp({ type: 'tel', value: me.profile.phone || '', maxlength: 32, autocomplete: 'tel' });

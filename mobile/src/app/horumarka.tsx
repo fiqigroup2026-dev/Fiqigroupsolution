@@ -227,7 +227,7 @@ function Timeline({ camps, updates, today }: { camps: Campaign[]; updates: Updat
                 accessibilityRole="link" accessibilityLabel={`${ahead ? tr('Soo socda', 'Coming up') : ''} ${soDate(x.at)}. ${x.what}. ${x.sub}`}
                 style={({ pressed }) => ({ flexDirection: 'row', gap: 14, opacity: pressed ? 0.6 : 1 })}>
                 <View style={{ width: 14, alignItems: 'center' }}>
-                  <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: x.kind === 'done' ? t.ink : t.bg, borderWidth: 2, borderColor: x.kind === 'done' ? t.ink : ahead ? t.ink : '#A1A1AA', borderStyle: ahead ? 'dashed' : 'solid' }} />
+                  <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: x.kind === 'done' ? t.ink : t.bg, borderWidth: 2, borderColor: x.kind === 'done' ? t.ink : ahead ? t.ink : t.faint, borderStyle: ahead ? 'dashed' : 'solid' }} />
                   {k < list.length - 1 ? <View style={{ flex: 1, width: 2, marginTop: 4, backgroundColor: t.line }} /> : null}
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 2, paddingBottom: 18 }}>

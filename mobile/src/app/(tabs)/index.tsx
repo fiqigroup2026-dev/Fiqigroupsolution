@@ -98,7 +98,7 @@ export default function Home() {
             <Pressable key={so} onPress={() => { tap(i === 0 ? 'medium' : 'light'); router.push(to); }} accessibilityRole="button" accessibilityLabel={tr(so, en)}
               style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
               <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: i === 0 ? t.ink : t.surface2 }}>
-                <Icon name={icon} size={23} color={i === 0 ? '#FFFFFF' : t.ink} width={1.8} />
+                <Icon name={icon} size={23} color={i === 0 ? t.onPri : t.ink} width={1.8} />
               </View>
               <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '500', color: t.ink }}>{tr(so, en)}</Text>
             </Pressable>

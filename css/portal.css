@@ -125,6 +125,7 @@
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 16px;
 }
+.stat-row[hidden] { display: none; }
 
 .stat {
   position: relative;

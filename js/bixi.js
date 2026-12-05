@@ -17,6 +17,7 @@
 import { icon } from './icons.js';
 import { supabase } from './supabase-client.js';
 import { money } from './auth.js';
+import { rememberReceipt } from './my-receipts.js';
 
 const PRESETS = [10, 25, 50, 100];
 const FUNDS = [
@@ -242,6 +243,7 @@ export function openGive(c, opts = {}) {
 
   function done(r) {
     const link = `rasiid.html?r=${encodeURIComponent(r.receipt_token)}`;
+    rememberReceipt(r.receipt_token); // for the year's giving statement (bayaan.html)
     opts.onPaid?.();
     return el('div', { className: 'gv-done' },
       el('div', { className: 'gv-tick', 'aria-hidden': 'true' }, icon('check', 30)),

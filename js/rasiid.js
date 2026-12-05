@@ -5,8 +5,13 @@
  * token in the link: the receipt number alone opens nothing. The function
  * never returns the donor's phone, hides the name of an anonymous gift, and
  * gives only the last four characters of the payment reference.
+ *
+ * The donor's browser remembers the receipt (js/my-receipts.js) so the year's
+ * giving statement can be made without an account. A staff member opening a
+ * donor's receipt from the portal is not that donor, so their browser doesn't.
  */
 import { supabase } from './supabase-client.js';
+import { rememberReceipt } from './my-receipts.js';
 
 const $ = (id) => document.getElementById(id);
 const MONTHS = ['Jannaayo', 'Febraayo', 'Maarso', 'Abriil', 'Maajo', 'Juun', 'Luuliyo', 'Agoosto', 'Sebtembar', 'Oktoobar', 'Nofembar', 'Diseembar'];
@@ -22,6 +27,23 @@ function el(tag, props = {}, ...kids) {
   }
   for (const k of kids) if (k != null) n.append(k);
   return n;
+}
+
+/** Staff open donors' receipts from the portal: those aren't theirs to keep. */
+async function isStaff() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return false;
+  const { data } = await supabase.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+  return ['maamule', 'xisaabiye', 'guddi'].includes(data?.role);
+}
+
+async function showStatementLink(token, year) {
+  if (await isStaff().catch(() => true)) return;
+  rememberReceipt(token);
+  const a = $('stmtLink');
+  a.href = `bayaan.html?sannad=${year}`;
+  a.textContent = `Bayaanka sannadka ${year}`;
+  a.hidden = false;
 }
 
 function state(text) {
@@ -67,6 +89,7 @@ function state(text) {
       r.org_phone ? el('div', { textContent: `Su'aal: ${r.org_phone}`, style: 'margin-top:6px' }) : null));
 
   $('act').hidden = false;
+  showStatementLink(token, String(r.received_on).slice(0, 4));
   $('printBtn').addEventListener('click', () => window.print());
   if (r.campaign_public && r.campaign_slug) {
     const a = $('campLink');

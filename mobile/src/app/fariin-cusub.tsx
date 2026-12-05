@@ -52,9 +52,9 @@ export default function NewChat() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen options={{ title: 'Dooro qof', headerTitleStyle: { fontWeight: '600' } }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, margin: 16, marginBottom: 6, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: '#F0F2F5' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, margin: 16, marginBottom: 6, paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: WA.chip }}>
           <Icon name="search" size={19} color={WA.meta} width={1.9} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Raadi magac" placeholderTextColor={WA.meta} accessibilityLabel="Raadi magac" style={{ flex: 1, fontSize: 16.5, color: '#111B21' }} />
+          <TextInput value={q} onChangeText={setQ} placeholder="Raadi magac" placeholderTextColor={WA.meta} accessibilityLabel="Raadi magac" style={{ flex: 1, fontSize: 16.5, color: WA.text }} />
         </View>
 
         {!q ? (
@@ -85,14 +85,14 @@ export default function NewChat() {
 function Shortcut({ icon, label, sub, avatar, onPress }: { icon?: IconName; label: string; sub?: string; avatar?: React.ReactNode; onPress: () => void }) {
   return (
     <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: pressed ? '#F5F6F6' : 'transparent' })}>
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 9, backgroundColor: pressed ? WA.pressed : 'transparent' })}>
       {avatar || (
         <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: WA.accent, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name={icon || 'plus'} size={22} color="#FFFFFF" width={2.1} />
         </View>
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontSize: 16.5, fontWeight: '500', color: '#111B21' }}>{label}</Text>
+        <Text numberOfLines={1} style={{ fontSize: 16.5, fontWeight: '500', color: WA.text }}>{label}</Text>
         {sub ? <Text numberOfLines={1} style={{ fontSize: 13.5, color: WA.meta }}>{sub}</Text> : null}
       </View>
     </Pressable>

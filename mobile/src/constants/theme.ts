@@ -9,8 +9,14 @@
  * accents (WA below) so it reads like WhatsApp.
  *
  * Text colours meet WCAG AA on white.
+ *
+ * Dark mode (follows the phone, or Akoonkayga → Luqadda iyo muuqaalka) keeps the same idea
+ * inverted: a near-black page, near-white text, and white buttons with black text. Anything
+ * drawn on a button or a selected chip uses `onPri`, so it flips with it.
  */
 import { Platform } from 'react-native';
+
+import { currentScheme } from '@/lib/appearance';
 
 const light = {
   bg: '#FFFFFF',
@@ -39,18 +45,57 @@ const light = {
   warnSoft: '#FFF6DB',
   ok: '#3F3F46',
   onPri: '#FFFFFF',
+  onPri2: 'rgba(255,255,255,0.75)', // secondary text on a button or selected chip
+  faint: '#A1A1AA',      // tracks, inactive bars
+  unpaid: '#F2B8BC',     // a month not paid (members)
+  series: ['#0A0A0B', '#52525B', '#A1A1AA', '#D4D4D8', '#E4E4E7'] as readonly string[], // chart parts, strongest first
   scrim: 'rgba(0,0,0,0.4)',
   shadow: '#000000',
 };
 
-export const Colors = { light, dark: light };
+const dark: typeof light = {
+  bg: '#0A0A0B',
+  surface: '#141416',
+  surface2: '#1E1E21',
+  surface3: '#2B2B2F',
+  line: '#1F1F23',
+  line2: '#303035',
+  ink: '#F4F4F5',
+  ink2: '#D4D4D8',
+  muted: '#A1A1AA',     // 7.9:1 on bg, 6.4:1 on surface2
+  pri: '#F4F4F5',        // primary action: white
+  pri2: '#F4F4F5',
+  priBright: '#F4F4F5',
+  priDeep: '#FFFFFF',
+  priSoft: '#1E1E21',
+  priTint: '#1E1E21',
+  gold: '#F2C14E',
+  goldBright: '#F5B700',
+  goldDeep: '#C99400',
+  goldSoft: '#2B2310',
+  bad: '#F87171',
+  badBright: '#E5484D',
+  badSoft: '#2A1415',
+  warn: '#F2C14E',
+  warnSoft: '#2B2310',
+  ok: '#D4D4D8',
+  onPri: '#0A0A0B',
+  onPri2: 'rgba(10,10,11,0.7)',
+  faint: '#52525B',
+  unpaid: '#5C2326',
+  series: ['#F4F4F5', '#A1A1AA', '#71717A', '#52525B', '#3F3F46'],
+  scrim: 'rgba(0,0,0,0.6)',
+  shadow: '#000000',
+};
+
+export const Colors = { light, dark };
 export type Palette = typeof light;
 
 /** The brand mark's green — the logo only. */
 export const Brand = { green: '#0B6B3A' };
 
-/** WhatsApp's chat conventions, used inside Wada-hadal only. */
-export const WA = {
+/** WhatsApp's chat conventions, used inside Wada-hadal only — light and dark, as WhatsApp has them. */
+const WA_LIGHT = {
   accent: '#1DAB61',      // send button, new-chat button, unread badge
   accentText: '#15603E',  // active filter chip text
   chipOn: '#D8FDD2',      // active filter chip
@@ -61,7 +106,25 @@ export const WA = {
   meta: '#667781',        // times, secondary text
   system: '#FFEECD',      // system notes
   header: '#FFFFFF',
+  text: '#111B21',        // names, messages
+  icon: '#54656F',        // icons, system-note text
+  chip: '#F0F2F5',        // search box, filter chips
+  pressed: '#F5F6F6',
+  avatar: '#DFE5E7',      // an avatar with no photo
+  avatarIcon: '#FFFFFF',
+  surface: '#FFFFFF',     // lists, sheets
+  line: '#DEDEE2',
 };
+const WA_DARK: typeof WA_LIGHT = {
+  accent: '#00A884', accentText: '#00A884', chipOn: '#0A332C', outgoing: '#005C4B', incoming: '#202C33',
+  wallpaper: '#0B141A', ticks: '#53BDEB', meta: '#8696A0', system: '#182229', header: '#111B21',
+  text: '#E9EDEF', icon: '#AEBAC1', chip: '#202C33', pressed: '#202C33', avatar: '#6A7175', avatarIcon: '#CFD4D6',
+  surface: '#111B21', line: '#222D34',
+};
+/** Read at render time, so it follows light/dark (the screens are drawn again when it changes). */
+export const WA: typeof WA_LIGHT = new Proxy(WA_LIGHT, {
+  get: (_, k: string) => (currentScheme() === 'dark' ? WA_DARK : WA_LIGHT)[k as keyof typeof WA_LIGHT],
+});
 
 /** Kept for older call sites: all neutral. */
 export const Gradients = {

@@ -53,21 +53,21 @@ export default function Calls() {
             const title = chat ? chatTitle(chat, staff) : call.is_group ? 'Koox' : 'Wada-hadal';
             return (
               <Pressable key={call.id} onPress={() => { tap(); router.push({ pathname: '/chat/[id]', params: { id: call.thread_id } }); }}
-                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? '#F5F6F6' : 'transparent' })}>
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: pressed ? WA.pressed : 'transparent' })}>
                 {call.is_group ? (
-                  <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#DFE5E7', alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon name="people" size={24} color="#FFFFFF" width={2.2} />
+                  <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: WA.avatar, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name="people" size={24} color={WA.avatarIcon} width={2.2} />
                   </View>
                 ) : <Avatar name={title} size={48} />}
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={{ fontSize: 16.5, fontWeight: '500', color: missed && !out ? t.bad : '#111B21' }}>{title}</Text>
+                  <Text numberOfLines={1} style={{ fontSize: 16.5, fontWeight: '500', color: missed && !out ? t.bad : WA.text }}>{title}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <Icon name={out ? 'arrowOut' : 'arrowIn'} size={15} color={missed ? t.bad : WA.accent} width={2.2} />
                     <Text style={{ fontSize: 13.5, color: WA.meta }}>{when(call.created_at)}</Text>
                   </View>
                 </View>
                 <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel="Wac mar kale" onPress={() => placeCall(call.thread_id, call.media, title)} style={{ padding: 8 }}>
-                  <Icon name={call.media === 'muuqaal' ? 'video' : 'phone'} size={22} color="#111B21" width={1.9} />
+                  <Icon name={call.media === 'muuqaal' ? 'video' : 'phone'} size={22} color={WA.text} width={1.9} />
                 </Pressable>
               </Pressable>
             );

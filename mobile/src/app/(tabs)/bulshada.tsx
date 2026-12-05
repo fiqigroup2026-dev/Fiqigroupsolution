@@ -85,8 +85,8 @@ export default function Community() {
         <View style={{ flex: 1 }}><Segmented<Filter> options={[['all', tr('Dhammaan', 'All')], ['media', tr('Sawirro', 'Photos')], ['notices', tr('Bulsho', 'Notices')], ['words', tr('Erayo', 'Words')]]} value={f} onChange={setF} /></View>
         <Pressable onPress={() => { tap(); setComposer((v) => (v ? null : 'menu')); }} accessibilityRole="button" accessibilityLabel={composer ? tr('Xir', 'Close') : tr('Qor', 'Write')}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 13, borderRadius: Radius.pill, backgroundColor: composer ? t.surface2 : t.ink }}>
-          <Icon name={composer ? 'close' : 'edit'} size={15} color={composer ? t.ink : '#FFFFFF'} width={2} />
-          <Text style={{ fontSize: 14, fontWeight: '600', color: composer ? t.ink : '#FFFFFF' }}>{composer ? tr('Xir', 'Close') : tr('Qor', 'Write')}</Text>
+          <Icon name={composer ? 'close' : 'edit'} size={15} color={composer ? t.ink : t.onPri} width={2} />
+          <Text style={{ fontSize: 14, fontWeight: '600', color: composer ? t.ink : t.onPri }}>{composer ? tr('Xir', 'Close') : tr('Qor', 'Write')}</Text>
         </Pressable>
       </View>
       {composer === 'menu' ? (
